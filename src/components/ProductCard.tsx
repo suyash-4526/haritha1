@@ -56,7 +56,7 @@ export function ProductCard({ product }: ProductCardProps) {
                 {product.type}
             </Badge>
         </div>
-        <CardDescription className="text-xs">Sold by: Haritha Hub</CardDescription>
+        <CardDescription className="text-xs">Sold by: {product.sellerEmail || 'Haritha Hub'}</CardDescription>
         <p className="text-xl font-bold text-primary my-2">{formattedPrice}</p>
         <div className={`flex items-center text-sm ${isOutOfStock && isClient ? 'text-destructive' : 'text-muted-foreground'} mb-2`}>
             {isClient ? (
