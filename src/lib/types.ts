@@ -36,3 +36,14 @@ export interface UserProfile {
     pincode: string;
   };
 }
+
+export interface OrderDetails {
+  orderId: string;
+  expectedDelivery: Date;
+  deliveryAddress: string;
+  userName: string;
+  userContact: string;
+  paymentMethod: string;
+  items: CartItem[];
+  totalPrice: number;
+}

@@ -1,0 +1,163 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
+import { useCart } from '@/context/CartContext';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { doc } from 'firebase/firestore';
+import type { UserProfile, OrderDetails } from '@/lib/types';
+import { addDays } from 'date-fns';
+import { Skeleton } from '../ui/skeleton';
+
+interface CheckoutModalProps {
+    isOpen: boolean;
+    onOpenChange: (isOpen: boolean) => void;
+    onConfirmCheckout: (details: OrderDetails) => void;
+}
+
+export function CheckoutModal({ isOpen, onOpenChange, onConfirmCheckout }: CheckoutModalProps) {
+    const { checkout, cart, totalPrice } = useCart();
+    const { user } = useUser();
+    const firestore = useFirestore();
+
+    const [addressOption, setAddressOption] = useState('default');
+    const [customAddress, setCustomAddress] = useState('');
+    const [deliveryInstructions, setDeliveryInstructions] = useState('');
+    
+    const userProfileRef = useMemoFirebase(() => {
+        if (!user || user.isAnonymous) return null;
+        return doc(firestore, 'users', user.uid);
+    }, [firestore, user]);
+
+    const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userProfileRef);
+
+    useEffect(() => {
+        if (!isOpen) {
+            // Reset state when modal closes
+            setAddressOption('default');
+            setCustomAddress('');
+            setDeliveryInstructions('');
+        }
+    }, [isOpen]);
+
+    const handleConfirm = () => {
+        if (!userProfile) return;
+
+        const finalAddress = addressOption === 'default'
+            ? `${userProfile.address.floor}, ${userProfile.address.house}, ${userProfile.address.area}, ${userProfile.address.landmark}, ${userProfile.address.city}, ${userProfile.address.state} - ${userProfile.address.pincode}`
+            : customAddress;
+
+        if (!finalAddress) {
+            // Add a toast here if you want
+            console.error("Address is required");
+            return;
+        }
+
+        const randomDays = Math.floor(Math.random() * 5) + 1;
+        const deliveryDate = addDays(new Date(), randomDays);
+        const orderId = Math.random().toString(36).substr(2, 8).toUpperCase();
+
+        const orderDetails: OrderDetails = {
+            orderId,
+            expectedDelivery: deliveryDate,
+            deliveryAddress: finalAddress + (deliveryInstructions ? `\nInstructions: ${deliveryInstructions}`: ''),
+            userName: userProfile.name,
+            userContact: userProfile.contact,
+            paymentMethod: 'Cash on Delivery',
+            items: cart,
+            totalPrice: totalPrice,
+        };
+        
+        checkout(); // This handles Firestore quantity updates and clears the cart
+        onConfirmCheckout(orderDetails);
+    };
+
+    const isConfirmDisabled = (addressOption === 'custom' && !customAddress) || isProfileLoading;
+
+    if (!user || !userProfile) {
+        return (
+            <Dialog open={isOpen} onOpenChange={onOpenChange}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Loading...</DialogTitle>
+                    </DialogHeader>
+                    <div className="space-y-4">
+                        <Skeleton className="h-8 w-1/3" />
+                        <Skeleton className="h-20 w-full" />
+                        <Skeleton className="h-10 w-full" />
+                    </div>
+                </DialogContent>
+            </Dialog>
+        );
+    }
+    
+    const defaultAddress = `${userProfile.address.floor}, ${userProfile.address.house}, ${userProfile.address.area}, ${userProfile.address.city}, ${userProfile.address.state} - ${userProfile.address.pincode}`;
+
+
+    return (
+        <Dialog open={isOpen} onOpenChange={onOpenChange}>
+            <DialogContent className="sm:max-w-md">
+                <DialogHeader>
+                    <DialogTitle>Confirm Your Order</DialogTitle>
+                    <DialogDescription>Review your details before placing the order.</DialogDescription>
+                </DialogHeader>
+                <div className="space-y-6 py-4">
+                    <div>
+                        <h3 className='font-medium mb-2'>Shipping Information</h3>
+                        <p className='text-sm'><span className='font-semibold'>Name:</span> {userProfile.name}</p>
+                        <p className='text-sm'><span className='font-semibold'>Contact:</span> {userProfile.contact}</p>
+                    </div>
+
+                    <div>
+                        <Label>Delivery Address</Label>
+                        <RadioGroup value={addressOption} onValueChange={setAddressOption} className="mt-2 space-y-2">
+                            <div className="flex items-center space-x-2">
+                                <RadioGroupItem value="default" id="default-address" />
+                                <Label htmlFor="default-address" className='font-normal text-sm'>{defaultAddress}</Label>
+                            </div>
+                            <div className="flex items-center space-x-2">
+                                <RadioGroupItem value="custom" id="custom-address" />
+                                <Label htmlFor="custom-address" className='font-normal'>Use a different address</Label>
+                            </div>
+                        </RadioGroup>
+
+                        {addressOption === 'custom' && (
+                            <Textarea
+                                placeholder="Enter your full delivery address"
+                                value={customAddress}
+                                onChange={(e) => setCustomAddress(e.target.value)}
+                                className="mt-2"
+                            />
+                        )}
+                    </div>
+
+                     <div>
+                        <Label htmlFor="instructions">Delivery Instructions (Optional)</Label>
+                        <Textarea
+                            id="instructions"
+                            placeholder="e.g., Leave at the front door"
+                            value={deliveryInstructions}
+                            onChange={(e) => setDeliveryInstructions(e.target.value)}
+                        />
+                    </div>
+                    
+                    <div>
+                        <h3 className='font-medium'>Payment Method</h3>
+                        <p className='text-sm text-muted-foreground'>Cash on Delivery</p>
+                    </div>
+                </div>
+
+                <DialogFooter>
+                    <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+                    <Button type="button" onClick={handleConfirm} disabled={isConfirmDisabled}>
+                        Place Order (COD)
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}

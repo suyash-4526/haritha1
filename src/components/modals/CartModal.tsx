@@ -6,18 +6,35 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Trash2 } from 'lucide-react';
+import { useUser } from '@/firebase';
+import { useRouter } from 'next/navigation';
+import { useToast } from '@/hooks/use-toast';
 
 interface CartModalProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
+  onCheckout: () => void;
 }
 
-export function CartModal({ isOpen, onOpenChange }: CartModalProps) {
-  const { cart, addToCart, decreaseCartQuantity, removeFromCart, clearCart, checkout, cartCount, totalPrice, getProductById } = useCart();
+export function CartModal({ isOpen, onOpenChange, onCheckout }: CartModalProps) {
+  const { cart, addToCart, decreaseCartQuantity, removeFromCart, clearCart, cartCount, totalPrice, getProductById } = useCart();
+  const { user } = useUser();
+  const router = useRouter();
+  const { toast } = useToast();
+
 
   const handleCheckout = () => {
-    checkout();
-    onOpenChange(false);
+    if (!user || user.isAnonymous) {
+      toast({
+        title: "Please Login",
+        description: "You need to be logged in to proceed to checkout.",
+        variant: "destructive"
+      });
+      onOpenChange(false);
+      router.push('/login');
+      return;
+    }
+    onCheckout();
   };
 
   const formattedTotalPrice = new Intl.NumberFormat('en-IN', {
