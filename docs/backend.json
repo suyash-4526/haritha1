@@ -24,239 +24,54 @@
         },
         "type": {
           "type": "string",
+          "enum": ["organic", "inorganic"],
           "description": "Type of the product (organic or inorganic)."
         },
         "imageUrl": {
           "type": "string",
           "description": "URL of the product image."
         },
+        "quantity": {
+          "type": "number",
+          "description": "The remaining quantity of the product that is available for sale."
+        },
         "sellerId": {
           "type": "string",
-          "description": "Reference to the User who is selling the product. (Relationship: User 1:N Product)"
+          "description": "The UID of the user who is selling the product."
         },
         "sellerEmail": {
           "type": "string",
           "description": "Email address of the seller."
-        },
-        "quantity": {
-          "type": "number",
-          "description": "The remaining quantity of the product that is available for sale."
         }
       },
       "required": [
-        "id",
         "name",
         "description",
         "price",
         "type",
         "imageUrl",
-        "sellerId",
-        "sellerEmail",
-        "quantity"
-      ]
-    },
-    "User": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "User",
-      "type": "object",
-      "description": "Represents a user of the Haritha Hub marketplace.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the user."
-        },
-        "email": {
-          "type": "string",
-          "description": "Email address of the user.",
-          "format": "email"
-        }
-      },
-      "required": [
-        "id",
-        "email"
-      ]
-    },
-    "Order": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Order",
-      "type": "object",
-      "description": "Represents an order placed by a user.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the order."
-        },
-        "userId": {
-          "type": "string",
-          "description": "Reference to the User who placed the order. (Relationship: User 1:N Order)"
-        },
-        "items": {
-          "type": "array",
-          "description": "List of items in the order.",
-          "items": {
-            "type": "string"
-          }
-        },
-        "totalPrice": {
-          "type": "number",
-          "description": "Total price of the order."
-        },
-        "orderDate": {
-          "type": "string",
-          "description": "Date and time when the order was placed.",
-          "format": "date-time"
-        }
-      },
-      "required": [
-        "id",
-        "userId",
-        "items",
-        "totalPrice",
-        "orderDate"
-      ]
-    },
-    "OrderItem": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "OrderItem",
-      "type": "object",
-      "description": "Represents an item within an order. Allows for tracking individual product details within an order.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the order item."
-        },
-        "orderId": {
-          "type": "string",
-          "description": "Reference to the Order this item belongs to. (Relationship: Order 1:N OrderItem)"
-        },
-        "productId": {
-          "type": "string",
-          "description": "Reference to the Product being ordered. (Relationship: Product 1:N OrderItem)"
-        },
-        "name": {
-          "type": "string",
-          "description": "Name of the product."
-        },
-        "price": {
-          "type": "number",
-          "description": "Price of the product at the time of the order."
-        },
-        "quantity": {
-          "type": "number",
-          "description": "Quantity of the product ordered."
-        }
-      },
-      "required": [
-        "id",
-        "orderId",
-        "productId",
-        "name",
-        "price",
-        "quantity"
+        "quantity",
+        "sellerId"
       ]
     }
   },
   "auth": {
     "providers": [
-      "password",
       "anonymous"
     ]
   },
   "firestore": {
     "structure": [
       {
-        "path": "/artifacts/{appId}/public/data/products/{productId}",
+        "path": "/products/{productId}",
         "definition": {
           "entityName": "Product",
           "schema": {
-            "$ref": "#/backend/entities/Product"
+            "$ref": "#/entities/Product"
           },
-          "description": "Stores product information. Includes denormalized 'sellerId' and 'sellerEmail' for authorization independence.",
-          "params": [
-            {
-              "name": "appId",
-              "description": "The application ID."
-            },
-            {
-              "name": "productId",
-              "description": "The product ID."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/artifacts/{appId}/users/{userId}/orders/{orderId}",
-        "definition": {
-          "entityName": "Order",
-          "schema": {
-            "$ref": "#/backend/entities/Order"
-          },
-          "description": "Stores user order information.",
-          "params": [
-            {
-              "name": "appId",
-              "description": "The application ID."
-            },
-            {
-              "name": "userId",
-              "description": "The user ID."
-            },
-            {
-              "name": "orderId",
-              "description": "The order ID."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/artifacts/{appId}/users/{userId}",
-        "definition": {
-          "entityName": "User",
-          "schema": {
-            "$ref": "#/backend/entities/User"
-          },
-          "description": "Stores user profile information.",
-          "params": [
-            {
-              "name": "appId",
-              "description": "The application ID."
-            },
-            {
-              "name": "userId",
-              "description": "The user ID."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/artifacts/{appId}/users/{userId}/orders/{orderId}/orderItems/{orderItemId}",
-        "definition": {
-          "entityName": "OrderItem",
-          "schema": {
-            "$ref": "#/backend/entities/OrderItem"
-          },
-          "description": "Stores order items for a specific order.",
-          "params": [
-            {
-              "name": "appId",
-              "description": "The application ID."
-            },
-            {
-              "name": "userId",
-              "description": "The user ID."
-            },
-            {
-              "name": "orderId",
-              "description": "The order ID."
-            },
-            {
-              "name": "orderItemId",
-              "description": "The order item ID."
-            }
-          ]
+          "description": "Stores all product information for the marketplace."
         }
       }
-    ],
-    "reasoning": "The Firestore structure is designed to provide a secure, scalable, and easily debuggable solution for the Haritha Hub application. It prioritizes authorization independence by avoiding hierarchical `get()` calls and uses denormalization to ensure atomic operations. The structure employs structural segregation for homogeneous security postures and access modeling for consistent authorization patterns.\n\n1.  **Authorization Independence**: Achieved by storing the `sellerId` and `sellerEmail` directly within the `/artifacts/{appId}/public/data/products` collection, eliminating the need to fetch user data for product access control.\n2.  **Clarity of Intent**: The structure is straightforward. Products are stored publicly for all users, and user-specific data, like orders, are stored in private collections.\n3.  **DBAC (Database Auth)**: Authorization relies solely on `request.auth.uid`. The structure does not use Custom Claims; instead, it focuses on path-based ownership and membership maps (where applicable, though not explicitly used in this simplified version).\n4.  **QAPs (Rules are not Filters)**: To enable secure `list` operations, the structure segregates data with different access requirements into separate collections. The `/artifacts/{appId}/public/data/products` collection is public, allowing listing without complex filtering in security rules. User orders are stored in private, user-specific paths (`/artifacts/{appId}/users/{userId}/orders`), ensuring only the user can access their orders.\n\n    The design supports the creation of new products by authorized users by validating the request's `auth.uid` against the `sellerId` in the product document, thus ensuring data integrity. Furthermore, leveraging server timestamps in the `Order` documents will guarantee accurate timestamping of orders as well as the correct order of operations.\n\nDenormalization of `sellerId` and `sellerEmail` in the `/artifacts/{appId}/public/data/products` collection enables authorization independence, allowing rules to validate ownership without needing to `get()` user documents. The segregation of products and orders into public and private paths, respectively, supports the required QAPs, enabling secure `list` operations without complex filtering in security rules."
+    ]
   }
 }

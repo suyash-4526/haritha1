@@ -3,7 +3,9 @@
 import { createContext, useContext, useState, type ReactNode, useMemo, useEffect } from 'react';
 import type { CartItem, Product } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
-import { mockProducts } from '@/lib/mock-data';
+import { useCollection, useAuth, useFirestore, useMemoFirebase } from '@/firebase';
+import { collection, doc, writeBatch } from 'firebase/firestore';
+import { addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 interface CartContextType {
   cart: CartItem[];
@@ -15,9 +17,10 @@ interface CartContextType {
   cartCount: number;
   totalPrice: number;
   products: Product[];
-  addProduct: (product: Omit<Product, 'id'>) => void;
+  addProduct: (product: Omit<Product, 'id' | 'sellerId' | 'sellerEmail'>) => void;
   getProductById: (productId: string) => Product | undefined;
   isClient: boolean;
+  isLoadingProducts: boolean;
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
@@ -25,23 +28,17 @@ const CartContext = createContext<CartContextType | undefined>(undefined);
 export function CartProvider({ children }: { children: ReactNode }) {
   const { toast } = useToast();
   const [isClient, setIsClient] = useState(false);
+  const firestore = useFirestore();
+  const { user } = useAuth();
+
+  const productsCollection = useMemoFirebase(() => collection(firestore, 'products'), [firestore]);
+  const { data: productsFromDb, isLoading: isLoadingProducts } = useCollection<Product>(productsCollection);
+
+  const products = useMemo(() => productsFromDb || [], [productsFromDb]);
 
   useEffect(() => {
     setIsClient(true);
   }, []);
-
-  const [products, setProducts] = useState<Product[]>(() => {
-    if (typeof window !== 'undefined') {
-      try {
-        const savedProducts = localStorage.getItem('products');
-        return savedProducts ? JSON.parse(savedProducts) : mockProducts;
-      } catch (e) {
-        console.error("Failed to parse products from localStorage", e);
-        return mockProducts;
-      }
-    }
-    return mockProducts;
-  });
 
   const [cart, setCart] = useState<CartItem[]>(() => {
     if (typeof window !== 'undefined') {
@@ -55,12 +52,6 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }
     return [];
   });
-
-  useEffect(() => {
-    if(isClient) {
-      localStorage.setItem('products', JSON.stringify(products));
-    }
-  }, [products, isClient]);
 
   useEffect(() => {
     if(isClient) {
@@ -133,33 +124,54 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }
 
   const checkout = () => {
-    setProducts(prevProducts => {
-      const newProducts = [...prevProducts];
-      cart.forEach(cartItem => {
-          const productIndex = newProducts.findIndex(p => p.id === cartItem.id);
-          if(productIndex !== -1) {
-              newProducts[productIndex].quantity -= cartItem.cartQuantity;
-          }
-      });
-      return newProducts;
+    const batch = writeBatch(firestore);
+
+    cart.forEach(cartItem => {
+        const productRef = doc(firestore, "products", cartItem.id);
+        const productData = products.find(p => p.id === cartItem.id);
+        if (productData) {
+            const newQuantity = productData.quantity - cartItem.cartQuantity;
+            batch.update(productRef, { quantity: newQuantity });
+        }
     });
 
-    setCart([]);
-    toast({
-        title: "Success!",
-        description: "Your order has been placed."
+    batch.commit().then(() => {
+        setCart([]);
+        toast({
+            title: "Success!",
+            description: "Your order has been placed."
+        });
+    }).catch(err => {
+        console.error("Checkout failed:", err);
+        toast({
+            title: "Checkout Failed",
+            description: "There was an error placing your order. Please try again.",
+            variant: "destructive"
+        });
     });
   }
 
   const addProduct = (productData: Omit<Product, 'id'>) => {
-    const newProduct: Product = {
+    if (!user) {
+        toast({
+            title: "Authentication Error",
+            description: "You must be signed in to sell a product.",
+            variant: "destructive",
+        });
+        return;
+    }
+
+    const newProduct: Omit<Product, 'id'> = {
       ...productData,
-      id: (products.length + 1).toString() + Date.now().toString(),
+      sellerId: user.uid,
+      sellerEmail: user.email || 'anonymous',
     };
-    setProducts(prevProducts => [...prevProducts, newProduct]);
-    toast({
-      title: "Product Listed!",
-      description: `${newProduct.name} is now available for sale.`
+    
+    addDocumentNonBlocking(productsCollection, newProduct).then(() => {
+        toast({
+          title: "Product Listed!",
+          description: `${productData.name} is now available for sale.`
+        });
     });
   }
 
@@ -168,7 +180,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const totalPrice = useMemo(() => cart.reduce((total, item) => total + item.price * item.cartQuantity, 0), [cart]);
 
   return (
-    <CartContext.Provider value={{ cart, addToCart: handleAddToCart, decreaseCartQuantity, removeFromCart, clearCart, checkout, cartCount, totalPrice, products, addProduct, getProductById, isClient }}>
+    <CartContext.Provider value={{ cart, addToCart: handleAddToCart, decreaseCartQuantity, removeFromCart, clearCart, checkout, cartCount, totalPrice, products, addProduct, getProductById, isClient, isLoadingProducts }}>
       {children}
     </CartContext.Provider>
   );

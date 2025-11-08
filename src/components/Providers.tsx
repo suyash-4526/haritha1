@@ -2,11 +2,14 @@
 
 import { CartProvider } from "@/context/CartContext";
 import type { ReactNode } from "react";
+import { FirebaseClientProvider } from "@/firebase";
 
 export function Providers({ children }: { children: ReactNode }) {
     return (
-        <CartProvider>
-            {children}
-        </CartProvider>
+        <FirebaseClientProvider>
+            <CartProvider>
+                {children}
+            </CartProvider>
+        </FirebaseClientProvider>
     );
 }

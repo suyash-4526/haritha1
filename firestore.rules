@@ -1,115 +1,28 @@
-/**
- * @file Firebase Security Rules for Haritha Hub Application
- *
- * Core Philosophy:
- * This ruleset enforces a strict user-ownership model for user-specific data (orders, user profiles) and a public-read, owner-write model for product data. Authorization decisions are based on the authenticated user's ID (`request.auth.uid`). The rules are designed to prevent unauthorized data access and modification.
- *
- * Data Structure:
- * - `/artifacts/{appId}/public/data/products/{productId}`: Publicly readable product information, with seller-only write access.
- * - `/artifacts/{appId}/users/{userId}`: User profile data, accessible only to the user themselves.
- * - `/artifacts/{appId}/users/{userId}/orders/{orderId}`: Order information, accessible only to the user who placed the order.
- * - `/artifacts/{appId}/users/{userId}/orders/{orderId}/orderItems/{orderItemId}`: Order items, accessible only to the user who placed the order.
- *
- * Key Security Decisions:
- * - Public read access to product data is allowed.
- * - User listing is implicitly disallowed by the data model.
- * - Write access to product data is restricted to the seller.
- * - Orders and order items are restricted to the user who created them.
- * - Data validation is minimal, focusing on relational integrity and ownership.
- *
- * Denormalization for Authorization:
- * - The `Product` entity denormalizes `sellerId` and `sellerEmail` to allow for fast, secure write rules without additional `get()` calls.
- *
- * Structural Segregation:
- * - Products are stored in a public collection (`/artifacts/{appId}/public/data/products`) to allow public read access.
- * - User-specific data (orders, user profiles) are stored in private user subcollections for secure access.
- */
 rules_version = '2';
+
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    /**
-     * @description Checks if the request is authenticated.
-     * @returns {boolean} True if the user is signed in, false otherwise.
-     */
+    // Helper functions
     function isSignedIn() {
       return request.auth != null;
     }
 
-    /**
-     * @description Checks if the authenticated user is the owner of the resource.
-     * @param {string} userId - The user ID to compare against the authenticated user's ID.
-     * @returns {boolean} True if the user is the owner, false otherwise.
-     */
     function isOwner(userId) {
-      return isSignedIn() && request.auth.uid == userId;
+      return request.auth.uid == userId;
     }
 
-    /**
-     * @description Checks if the authenticated user is the owner of the existing resource.
-     * @param {string} userId - The user ID to compare against the authenticated user's ID.
-     * @returns {boolean} True if the user is the owner and the document exists, false otherwise.
-     */
-    function isExistingOwner(userId) {
-        return isOwner(userId) && resource != null;
-    }
-
-    /**
-     * @description Rules for the /artifacts/{appId}/public/data/products/{productId} collection.
-     * @path /artifacts/{appId}/public/data/products/{productId}
-     * @allow (get, list): Any user can read product information.
-     * @allow (create): A user can create a product if they are authenticated and the sellerId matches their user ID.
-     * @allow (update, delete): Only the seller can update or delete a product.
-     * @deny (create): An unauthenticated user cannot create a product.
-     * @deny (update, delete): A user who is not the seller cannot update or delete a product.
-     * @principle Allows public read access to product data but restricts write access to the seller.
-     */
-    match /artifacts/{appId}/public/data/products/{productId} {
-      allow get, list: if true;
-
+    // Products collection
+    // Allow anyone to read products.
+    // Allow authenticated users to create products, and only the owner to update/delete.
+    match /products/{productId} {
+      allow read: if true;
+      
+      // A user can create a product if they are authenticated and the sellerId matches their user ID.
       allow create: if isSignedIn() && request.resource.data.sellerId == request.auth.uid;
-      allow update, delete: if isExistingOwner(resource.data.sellerId);
-    }
-
-    /**
-     * @description Rules for the /artifacts/{appId}/users/{userId} collection.
-     * @path /artifacts/{appId}/users/{userId}
-     * @allow (create): A user can create their own profile if authenticated and the userId matches their user ID.
-     * @allow (get, update, delete): A user can only access or modify their own profile.
-     * @deny (create): An unauthenticated user cannot create a user profile.
-     * @deny (get, update, delete): A user cannot access or modify another user's profile.
-     * @principle Enforces strict user ownership for user profile data.
-     */
-    match /artifacts/{appId}/users/{userId} {
-      allow create: if isOwner(userId) && request.resource.data.id == userId;
-      allow get, update, delete: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
-      allow list: if false;
-    }
-
-    /**
-     * @description Rules for the /artifacts/{appId}/users/{userId}/orders/{orderId} collection.
-     * @path /artifacts/{appId}/users/{userId}/orders/{orderId}
-     * @allow (create, get, update, delete, list): A user can only manage their own orders.
-     * @deny (create, get, update, delete, list): A user cannot manage another user's orders.
-     * @principle Enforces strict user ownership for order data.
-     */
-    match /artifacts/{appId}/users/{userId}/orders/{orderId} {
-      allow create: if isOwner(userId) && request.resource.data.userId == userId;
-      allow get, update, delete: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
-      allow list: if isOwner(userId);
-    }
-
-    /**
-     * @description Rules for the /artifacts/{appId}/users/{userId}/orders/{orderId}/orderItems/{orderItemId} collection.
-     * @path /artifacts/{appId}/users/{userId}/orders/{orderId}/orderItems/{orderItemId}
-     * @allow (create, get, update, delete, list): A user can only manage their own order items within their orders.
-     * @deny (create, get, update, delete, list): A user cannot manage another user's order items.
-     * @principle Enforces strict user ownership for order item data.
-     */
-    match /artifacts/{appId}/users/{userId}/orders/{orderId}/orderItems/{orderItemId} {
-      allow create: if isOwner(userId);
-      allow get, update, delete: if isExistingOwner(userId);
-      allow list: if isOwner(userId);
+      
+      // Only the seller can update or delete their own product.
+      allow update, delete: if isSignedIn() && resource.data.sellerId == request.auth.uid;
     }
   }
 }
