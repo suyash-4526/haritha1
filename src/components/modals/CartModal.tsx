@@ -2,66 +2,27 @@
 
 import Image from 'next/image';
 import { useCart } from '@/context/CartContext';
-import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/hooks/use-toast';
-import { useFirebase } from '@/firebase';
-import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Separator } from '@/components/ui/separator';
 
 interface CartModalProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
-  openAuthModal: () => void;
 }
 
-export function CartModal({ isOpen, onOpenChange, openAuthModal }: CartModalProps) {
+export function CartModal({ isOpen, onOpenChange }: CartModalProps) {
   const { cart, removeFromCart, clearCart, cartCount, totalPrice } = useCart();
-  const { user, isAnonymous } = useAuth();
-  const { db, appId } = useFirebase();
   const { toast } = useToast();
 
   const handleCheckout = async () => {
-    if (!user || isAnonymous) {
-      onOpenChange(false);
-      openAuthModal();
-      return;
-    }
-    
-    if (!appId) {
-        toast({ title: "Error", description: "App is not properly configured.", variant: "destructive"});
-        return;
-    }
-
-    if (!db) {
-        toast({ title: "Error", description: "Database not available.", variant: "destructive"});
-        return;
-    }
-    
-    const ordersCollectionPath = `/artifacts/${appId}/users/${user.uid}/orders`;
-
-    try {
-        await addDoc(collection(db, ordersCollectionPath), {
-            items: cart,
-            totalPrice: totalPrice,
-            orderDate: serverTimestamp()
-        });
-        toast({
-            title: "Success!",
-            description: "Your order has been placed."
-        });
-        clearCart();
-        onOpenChange(false);
-    } catch (error) {
-        console.error("Error placing order:", error);
-        toast({
-            title: "Order Failed",
-            description: "There was an issue placing your order. Please try again.",
-            variant: "destructive"
-        });
-    }
+    toast({
+        title: "Success!",
+        description: "Your order has been placed."
+    });
+    clearCart();
+    onOpenChange(false);
   };
 
   const formattedTotalPrice = new Intl.NumberFormat('en-IN', {

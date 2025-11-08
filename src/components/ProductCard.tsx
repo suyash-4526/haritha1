@@ -46,7 +46,7 @@ export function ProductCard({ product }: ProductCardProps) {
                 {product.type}
             </Badge>
         </div>
-        <CardDescription className="text-xs">Sold by: {product.sellerEmail}</CardDescription>
+        <CardDescription className="text-xs">Sold by: Haritha Hub</CardDescription>
         <p className="text-xl font-bold text-primary my-2">{formattedPrice}</p>
         <p className="text-sm text-muted-foreground line-clamp-2">{product.description}</p>
       </CardContent>

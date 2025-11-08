@@ -1,0 +1,68 @@
+import type { Product } from './types';
+
+export const mockProducts: Product[] = [
+  {
+    id: '1',
+    name: 'Neem Oil Concentrate',
+    description: 'A powerful organic insecticide and fungicide derived from the neem tree. Safe for plants, pets, and humans.',
+    price: 1200,
+    type: 'organic',
+    imageUrl: 'https://placehold.co/600x400/22c55e/ffffff?text=Neem+Oil',
+  },
+  {
+    id: '2',
+    name: 'Glyphosate Herbicide',
+    description: 'A broad-spectrum systemic herbicide used to kill weeds, especially annual broadleaf weeds and grasses.',
+    price: 2500,
+    type: 'inorganic',
+    imageUrl: 'https://placehold.co/600x400/f97316/ffffff?text=Herbicide',
+  },
+  {
+    id: '3',
+    name: 'Spinosad Insecticide',
+    description: 'Derived from a soil bacterium, effective against a wide variety of insects including caterpillars, thrips, and leafminers.',
+    price: 1800,
+    type: 'organic',
+    imageUrl: 'https://placehold.co/600x400/22c55e/ffffff?text=Spinosad',
+  },
+  {
+    id: '4',
+    name: 'Copper Fungicide',
+    description: 'An effective organic treatment for a wide range of fungal and bacterial diseases on vegetables, fruits, and flowers.',
+    price: 950,
+    type: 'organic',
+    imageUrl: 'https://placehold.co/600x400/22c55e/ffffff?text=Fungicide',
+  },
+  {
+    id: '5',
+    name: 'Imidacloprid Insecticide',
+    description: 'A systemic insecticide that acts on the central nervous system of insects. Highly effective against sucking insects.',
+    price: 3100,
+    type: 'inorganic',
+    imageUrl: 'https://placehold.co/600x400/f97316/ffffff?text=Insecticide',
+  },
+  {
+    id: '6',
+    name: 'Horticultural Oil',
+    description: 'Highly refined mineral oil that controls a range of pests like aphids, mites, and scale insects by smothering them.',
+    price: 800,
+    type: 'organic',
+    imageUrl: 'https://placehold.co/600x400/22c55e/ffffff?text=Horticultural+Oil',
+  },
+  {
+    id: '7',
+    name: 'Mancozeb Fungicide',
+    description: 'A broad-spectrum contact fungicide used to protect a wide range of crops from various fungal diseases.',
+    price: 2200,
+    type: 'inorganic',
+    imageUrl: 'https://placehold.co/600x400/f97316/ffffff?text=Fungicide',
+  },
+  {
+    id: '8',
+    name: 'Bacillus Thuringiensis (BT)',
+    description: 'A microbial insecticide used for the control of larval stages of lepidopteran insects like cabbage worms and tomato hornworms.',
+    price: 1500,
+    type: 'organic',
+    imageUrl: 'https://placehold.co/600x400/22c55e/ffffff?text=BT+Insecticide',
+  },
+];
