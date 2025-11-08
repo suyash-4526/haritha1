@@ -3,7 +3,6 @@
 import { createContext, useContext, useState, useEffect, type ReactNode } from 'react';
 import { onAuthStateChanged, signInWithCustomToken, signInAnonymously, type User } from 'firebase/auth';
 import { useFirebase } from '@/firebase';
-import { Skeleton } from '@/components/ui/skeleton';
 import { getInitialAuthToken } from '@/lib/firebase';
 
 interface AuthContextType {
@@ -23,11 +22,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!auth) {
-        // Firebase might not be initialized yet
-        const timer = setTimeout(() => setLoading(false), 2000); // prevent infinite loading screen
-        return () => clearTimeout(timer);
+        setLoading(false);
+        return;
     };
 
+    // This part runs only on the client
     const initialAuthToken = getInitialAuthToken();
     if (initialAuthToken) {
         signInWithCustomToken(auth, initialAuthToken).catch((error) => {
@@ -48,22 +47,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     return () => unsubscribe();
   }, [auth]);
-
-  if (loading) {
-    return (
-      <div className="w-full h-screen flex items-center justify-center bg-background">
-        <div className="space-y-4 w-1/2">
-            <Skeleton className="h-12 w-full" />
-            <Skeleton className="h-48 w-full" />
-            <div className="grid grid-cols-3 gap-4">
-                <Skeleton className="h-32 w-full" />
-                <Skeleton className="h-32 w-full" />
-                <Skeleton className="h-32 w-full" />
-            </div>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <AuthContext.Provider value={{ user, isAnonymous, loading, appId: appId }}>
