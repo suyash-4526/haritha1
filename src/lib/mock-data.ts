@@ -8,6 +8,7 @@ export const mockProducts: Product[] = [
     price: 1200,
     type: 'organic',
     imageUrl: 'https://picsum.photos/seed/1/600/400',
+    quantity: 100,
   },
   {
     id: '2',
@@ -16,6 +17,7 @@ export const mockProducts: Product[] = [
     price: 2500,
     type: 'inorganic',
     imageUrl: 'https://picsum.photos/seed/2/600/400',
+    quantity: 50,
   },
   {
     id: '3',
@@ -24,6 +26,7 @@ export const mockProducts: Product[] = [
     price: 1800,
     type: 'organic',
     imageUrl: 'https://picsum.photos/seed/3/600/400',
+    quantity: 75,
   },
   {
     id: '4',
@@ -32,6 +35,7 @@ export const mockProducts: Product[] = [
     price: 950,
     type: 'organic',
     imageUrl: 'https://picsum.photos/seed/4/600/400',
+    quantity: 120,
   },
   {
     id: '5',
@@ -40,6 +44,7 @@ export const mockProducts: Product[] = [
     price: 3100,
     type: 'inorganic',
     imageUrl: 'https://picsum.photos/seed/5/600/400',
+    quantity: 40,
   },
   {
     id: '6',
@@ -48,6 +53,7 @@ export const mockProducts: Product[] = [
     price: 800,
     type: 'organic',
     imageUrl: 'https://picsum.photos/seed/6/600/400',
+    quantity: 200,
   },
   {
     id: '7',
@@ -56,6 +62,7 @@ export const mockProducts: Product[] = [
     price: 2200,
     type: 'inorganic',
     imageUrl: 'https://picsum.photos/seed/7/600/400',
+    quantity: 60,
   },
   {
     id: '8',
@@ -64,5 +71,6 @@ export const mockProducts: Product[] = [
     price: 1500,
     type: 'organic',
     imageUrl: 'https://picsum.photos/seed/8/600/400',
+    quantity: 90,
   },
 ];

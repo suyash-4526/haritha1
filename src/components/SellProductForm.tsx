@@ -14,13 +14,15 @@ export function SellProductForm() {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [price, setPrice] = useState('');
+  const [quantity, setQuantity] = useState('');
+  const [imageUrl, setImageUrl] = useState('');
   const [type, setType] = useState<'organic' | 'inorganic'>('organic');
   const { addProduct } = useCart();
   const router = useRouter();
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name || !description || !price) {
+    if (!name || !description || !price || !quantity || !imageUrl) {
         // Maybe show a toast later
         return;
     }
@@ -29,6 +31,8 @@ export function SellProductForm() {
       name,
       description,
       price: parseInt(price, 10),
+      quantity: parseInt(quantity, 10),
+      imageUrl,
       type,
     });
 
@@ -50,9 +54,19 @@ export function SellProductForm() {
             <Label htmlFor="description">Description</Label>
             <Textarea id="description" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Describe your product..." required />
           </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="price">Price (INR)</Label>
+              <Input id="price" type="number" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="e.g., 1200" required />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="quantity">Quantity</Label>
+              <Input id="quantity" type="number" value={quantity} onChange={(e) => setQuantity(e.target.value)} placeholder="e.g., 100" required />
+            </div>
+          </div>
           <div className="space-y-2">
-            <Label htmlFor="price">Price (INR)</Label>
-            <Input id="price" type="number" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="e.g., 1200" required />
+            <Label htmlFor="imageUrl">Image URL</Label>
+            <Input id="imageUrl" value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} placeholder="https://example.com/image.png" required />
           </div>
           <div className="space-y-2">
             <Label>Product Type</Label>

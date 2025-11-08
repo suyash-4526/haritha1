@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
-import { Leaf, FlaskConical, ShoppingCart } from 'lucide-react';
+import { Leaf, FlaskConical, ShoppingCart, Package } from 'lucide-react';
 
 interface ProductCardProps {
   product: Product;
@@ -48,6 +48,10 @@ export function ProductCard({ product }: ProductCardProps) {
         </div>
         <CardDescription className="text-xs">Sold by: Haritha Hub</CardDescription>
         <p className="text-xl font-bold text-primary my-2">{formattedPrice}</p>
+        <div className="flex items-center text-sm text-muted-foreground mb-2">
+            <Package className="mr-2 h-4 w-4" />
+            <span>{product.quantity} in stock</span>
+        </div>
         <p className="text-sm text-muted-foreground line-clamp-2">{product.description}</p>
       </CardContent>
       <CardFooter className="p-6 pt-0">

@@ -13,7 +13,7 @@ interface CartContextType {
   cartCount: number;
   totalPrice: number;
   products: Product[];
-  addProduct: (product: Omit<Product, 'id' | 'imageUrl'>) => void;
+  addProduct: (product: Omit<Product, 'id'>) => void;
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
@@ -23,7 +23,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [products, setProducts] = useState<Product[]>(mockProducts);
   const { toast } = useToast();
 
-  const addToCart = (product: Product) => {
+  const handleAddToCart = (product: Product) => {
     const existingItem = cart.find((item) => item.id === product.id);
     if (existingItem) {
         toast({
@@ -51,11 +51,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
     setCart([]);
   }
 
-  const addProduct = (productData: Omit<Product, 'id' | 'imageUrl'>) => {
+  const addProduct = (productData: Omit<Product, 'id'>) => {
     const newProduct: Product = {
       ...productData,
       id: (products.length + 1).toString(),
-      imageUrl: `https://picsum.photos/seed/${products.length + 1}/600/400`,
     };
     setProducts(prevProducts => [...prevProducts, newProduct]);
     toast({
@@ -69,7 +68,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const totalPrice = useMemo(() => cart.reduce((total, item) => total + item.price, 0), [cart]);
 
   return (
-    <CartContext.Provider value={{ cart, addToCart, removeFromCart, clearCart, cartCount, totalPrice, products, addProduct }}>
+    <CartContext.Provider value={{ cart, addToCart: handleAddToCart, removeFromCart, clearCart, cartCount, totalPrice, products, addProduct }}>
       {children}
     </CartContext.Provider>
   );

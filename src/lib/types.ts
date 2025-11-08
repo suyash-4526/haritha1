@@ -5,6 +5,7 @@ export interface Product {
   price: number;
   type: 'organic' | 'inorganic';
   imageUrl: string;
+  quantity: number;
 }
 
 export type CartItem = Product & {
