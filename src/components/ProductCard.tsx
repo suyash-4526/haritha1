@@ -8,6 +8,7 @@ import { Card, CardContent, CardFooter, CardHeader, CardTitle, CardDescription }
 import { Badge } from '@/components/ui/badge';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { Leaf, FlaskConical, ShoppingCart, Package, XCircle } from 'lucide-react';
+import { Skeleton } from './ui/skeleton';
 
 interface ProductCardProps {
   product: Product;
@@ -16,7 +17,7 @@ interface ProductCardProps {
 const fallbackImage = PlaceHolderImages.find(img => img.id === 'pesticide-fallback');
 
 export function ProductCard({ product }: ProductCardProps) {
-  const { addToCart, cart } = useCart();
+  const { addToCart, cart, isClient } = useCart();
 
   const itemInCart = cart.find(item => item.id === product.id);
   const remainingQuantity = product.quantity - (itemInCart?.cartQuantity || 0);
@@ -40,7 +41,7 @@ export function ProductCard({ product }: ProductCardProps) {
             className="object-cover"
             data-ai-hint={product.type === 'organic' ? 'pesticide organic' : 'pesticide inorganic'}
           />
-          {isOutOfStock && (
+          {isClient && isOutOfStock && (
             <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
                 <p className="text-white font-bold text-lg">Out of Stock</p>
             </div>
@@ -57,15 +58,21 @@ export function ProductCard({ product }: ProductCardProps) {
         </div>
         <CardDescription className="text-xs">Sold by: Haritha Hub</CardDescription>
         <p className="text-xl font-bold text-primary my-2">{formattedPrice}</p>
-        <div className={`flex items-center text-sm ${isOutOfStock ? 'text-destructive' : 'text-muted-foreground'} mb-2`}>
-            {isOutOfStock ? <XCircle className="mr-2 h-4 w-4" /> : <Package className="mr-2 h-4 w-4" />}
-            <span>{remainingQuantity > 0 ? `${remainingQuantity} in stock` : 'Out of stock'}</span>
+        <div className={`flex items-center text-sm ${isOutOfStock && isClient ? 'text-destructive' : 'text-muted-foreground'} mb-2`}>
+            {isClient ? (
+              <>
+                {isOutOfStock ? <XCircle className="mr-2 h-4 w-4" /> : <Package className="mr-2 h-4 w-4" />}
+                <span>{remainingQuantity > 0 ? `${remainingQuantity} in stock` : 'Out of stock'}</span>
+              </>
+            ) : (
+                <Skeleton className="h-4 w-20" />
+            )}
         </div>
         <p className="text-sm text-muted-foreground line-clamp-2">{product.description}</p>
       </CardContent>
       <CardFooter className="p-6 pt-0">
-        <Button className="w-full" onClick={() => addToCart(product)} disabled={isOutOfStock}>
-          <ShoppingCart className="mr-2 h-4 w-4" /> {isOutOfStock ? 'Out of Stock' : 'Add to Cart'}
+        <Button className="w-full" onClick={() => addToCart(product)} disabled={isClient && isOutOfStock}>
+          <ShoppingCart className="mr-2 h-4 w-4" /> {isClient && isOutOfStock ? 'Out of Stock' : 'Add to Cart'}
         </Button>
       </CardFooter>
     </Card>

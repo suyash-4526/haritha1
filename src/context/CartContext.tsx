@@ -17,36 +17,56 @@ interface CartContextType {
   products: Product[];
   addProduct: (product: Omit<Product, 'id'>) => void;
   getProductById: (productId: string) => Product | undefined;
+  isClient: boolean;
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const { toast } = useToast();
+  const [isClient, setIsClient] = useState(false);
+
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
 
   const [products, setProducts] = useState<Product[]>(() => {
     if (typeof window !== 'undefined') {
-      const savedProducts = localStorage.getItem('products');
-      return savedProducts ? JSON.parse(savedProducts) : mockProducts;
+      try {
+        const savedProducts = localStorage.getItem('products');
+        return savedProducts ? JSON.parse(savedProducts) : mockProducts;
+      } catch (e) {
+        console.error("Failed to parse products from localStorage", e);
+        return mockProducts;
+      }
     }
     return mockProducts;
   });
 
   const [cart, setCart] = useState<CartItem[]>(() => {
     if (typeof window !== 'undefined') {
-      const savedCart = localStorage.getItem('cart');
-      return savedCart ? JSON.parse(savedCart) : [];
+      try {
+        const savedCart = localStorage.getItem('cart');
+        return savedCart ? JSON.parse(savedCart) : [];
+      } catch (e) {
+        console.error("Failed to parse cart from localStorage", e);
+        return [];
+      }
     }
     return [];
   });
 
   useEffect(() => {
-    localStorage.setItem('products', JSON.stringify(products));
-  }, [products]);
+    if(isClient) {
+      localStorage.setItem('products', JSON.stringify(products));
+    }
+  }, [products, isClient]);
 
   useEffect(() => {
-    localStorage.setItem('cart', JSON.stringify(cart));
-  }, [cart]);
+    if(isClient) {
+      localStorage.setItem('cart', JSON.stringify(cart));
+    }
+  }, [cart, isClient]);
 
 
   const getProductById = (productId: string) => {
@@ -113,7 +133,6 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }
 
   const checkout = () => {
-    // This function will clear the cart without returning items to stock.
     setProducts(prevProducts => {
       const newProducts = [...prevProducts];
       cart.forEach(cartItem => {
@@ -135,7 +154,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const addProduct = (productData: Omit<Product, 'id'>) => {
     const newProduct: Product = {
       ...productData,
-      id: (products.length + 1).toString(),
+      id: (products.length + 1).toString() + Date.now().toString(),
     };
     setProducts(prevProducts => [...prevProducts, newProduct]);
     toast({
@@ -149,7 +168,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const totalPrice = useMemo(() => cart.reduce((total, item) => total + item.price * item.cartQuantity, 0), [cart]);
 
   return (
-    <CartContext.Provider value={{ cart, addToCart: handleAddToCart, decreaseCartQuantity, removeFromCart, clearCart, checkout, cartCount, totalPrice, products, addProduct, getProductById }}>
+    <CartContext.Provider value={{ cart, addToCart: handleAddToCart, decreaseCartQuantity, removeFromCart, clearCart, checkout, cartCount, totalPrice, products, addProduct, getProductById, isClient }}>
       {children}
     </CartContext.Provider>
   );
