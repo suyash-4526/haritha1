@@ -14,6 +14,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { Avatar, AvatarFallback } from './ui/avatar';
+import { Skeleton } from './ui/skeleton';
 
 interface HeaderProps {
   setCartModalOpen: (isOpen: boolean) => void;
@@ -26,48 +28,56 @@ export function Header({ setCartModalOpen }: HeaderProps) {
 
   const handleLogout = async () => {
     try {
-      await signOut(auth);
+      if(auth) {
+        await signOut(auth);
+      }
     } catch (error) {
       console.error("Error signing out: ", error);
     }
   }
+  
+  const getInitials = (email: string | null | undefined) => {
+    if (!email) return '?';
+    return email.charAt(0).toUpperCase();
+  };
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-card shadow-sm">
       <div className="container mx-auto flex h-16 items-center px-4">
-        <Link href="/">
-          <h1
-            className="text-2xl font-bold text-primary cursor-pointer"
-          >
-            Haritha Hub
-          </h1>
+        <Link href="/" className="text-2xl font-bold text-primary cursor-pointer">
+          Haritha Hub
         </Link>
         <nav className="ml-10 hidden md:flex items-center space-x-6 text-sm font-medium">
           <Link href="/" className="transition-colors hover:text-primary">Home</Link>
           <Link href="/sell" className="transition-colors hover:text-primary">Sell Product</Link>
         </nav>
         <div className="ml-auto flex items-center space-x-4">
-          <Button variant="ghost" size="icon" onClick={() => setCartModalOpen(true)}>
+          <Button variant="ghost" size="icon" onClick={() => setCartModalOpen(true)} className="relative">
             <ShoppingCart className="h-5 w-5" />
-            <span className="ml-2 rounded-full bg-primary px-2 py-0.5 text-xs text-primary-foreground">{cartCount}</span>
+            {cartCount > 0 && (
+              <span className="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-xs text-primary-foreground">{cartCount}</span>
+            )}
             <span className="sr-only">Shopping Cart</span>
           </Button>
 
           {isUserLoading ? (
-            <div className="h-8 w-20 animate-pulse rounded-md bg-muted"></div>
+            <Skeleton className="h-8 w-8 rounded-full" />
           ) : user ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className="flex items-center gap-2">
-                  <UserIcon className="h-5 w-5" />
-                  <span className="hidden md:inline">{user.isAnonymous ? "Guest" : user.email}</span>
+                <Button variant="ghost" className="relative h-8 w-8 rounded-full">
+                  <Avatar className="h-8 w-8">
+                     <AvatarFallback>{getInitials(user.email)}</AvatarFallback>
+                  </Avatar>
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuLabel>My Account</DropdownMenuLabel>
+              <DropdownMenuContent align="end" className='w-56'>
+                <DropdownMenuLabel>
+                  <p>My Account</p>
+                  {!user.isAnonymous && <p className='text-xs text-muted-foreground font-normal'>{user.email}</p>}
+                </DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                {!user.isAnonymous && <DropdownMenuItem disabled>{user.email}</DropdownMenuItem>}
-                 <DropdownMenuItem onClick={handleLogout}>
+                 <DropdownMenuItem onClick={handleLogout} className="cursor-pointer">
                   <LogOut className="mr-2 h-4 w-4" />
                   <span>Log out</span>
                 </DropdownMenuItem>
