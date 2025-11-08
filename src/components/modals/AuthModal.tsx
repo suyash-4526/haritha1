@@ -5,7 +5,7 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'firebase/auth';
-import { getFirebaseInstances } from '@/lib/firebase';
+import { useFirebase } from '@/firebase';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -28,10 +28,10 @@ export function AuthModal({ isOpen, onOpenChange }: AuthModalProps) {
   const [error, setError] = useState<string | null>(null);
   const { register: registerLogin, handleSubmit: handleLoginSubmit } = useForm<AuthFormData>({ resolver: zodResolver(authSchema) });
   const { register: registerSignup, handleSubmit: handleSignupSubmit } = useForm<AuthFormData>({ resolver: zodResolver(authSchema) });
+  const { auth } = useFirebase();
 
   const onLogin = async (data: AuthFormData) => {
     setError(null);
-    const { auth } = getFirebaseInstances();
     if (!auth) return;
     try {
       await signInWithEmailAndPassword(auth, data.email, data.password);
@@ -43,7 +43,6 @@ export function AuthModal({ isOpen, onOpenChange }: AuthModalProps) {
 
   const onSignup = async (data: AuthFormData) => {
     setError(null);
-    const { auth } = getFirebaseInstances();
     if (!auth) return;
     try {
       await createUserWithEmailAndPassword(auth, data.email, data.password);

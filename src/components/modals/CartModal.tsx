@@ -4,7 +4,7 @@ import Image from 'next/image';
 import { useCart } from '@/context/CartContext';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/hooks/use-toast';
-import { getFirebaseInstances } from '@/lib/firebase';
+import { useFirebase } from '@/firebase';
 import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -19,7 +19,8 @@ interface CartModalProps {
 
 export function CartModal({ isOpen, onOpenChange, openAuthModal }: CartModalProps) {
   const { cart, removeFromCart, clearCart, cartCount, totalPrice } = useCart();
-  const { user, isAnonymous, appId } = useAuth();
+  const { user, isAnonymous } = useAuth();
+  const { db, appId } = useFirebase();
   const { toast } = useToast();
 
   const handleCheckout = async () => {
@@ -34,7 +35,6 @@ export function CartModal({ isOpen, onOpenChange, openAuthModal }: CartModalProp
         return;
     }
 
-    const { db } = getFirebaseInstances();
     if (!db) {
         toast({ title: "Error", description: "Database not available.", variant: "destructive"});
         return;

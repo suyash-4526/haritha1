@@ -4,7 +4,7 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { collection, addDoc } from 'firebase/firestore';
-import { getFirebaseInstances } from '@/lib/firebase';
+import { useFirebase } from '@/firebase';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
@@ -27,7 +27,8 @@ interface SellProductViewProps {
 }
 
 export function SellProductView({ onProductAdded }: SellProductViewProps) {
-  const { user, appId } = useAuth();
+  const { user } = useAuth();
+  const { db, appId } = useFirebase();
   const { toast } = useToast();
   const form = useForm<z.infer<typeof productSchema>>({
     resolver: zodResolver(productSchema),
@@ -40,7 +41,6 @@ export function SellProductView({ onProductAdded }: SellProductViewProps) {
       return;
     }
 
-    const { db } = getFirebaseInstances();
     if (!db) {
         toast({ title: 'Error', description: 'Database connection not available.', variant: 'destructive' });
         return;

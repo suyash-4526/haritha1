@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/context/AuthContext';
-import { getFirebaseInstances } from '@/lib/firebase';
+import { useFirebase } from '@/firebase';
 import { collection, query, getDocs, orderBy } from 'firebase/firestore';
 import type { Order } from '@/lib/types';
 import { Button } from '@/components/ui/button';
@@ -16,7 +16,8 @@ interface OrdersModalProps {
 }
 
 export function OrdersModal({ isOpen, onOpenChange }: OrdersModalProps) {
-  const { user, appId } = useAuth();
+  const { user } = useAuth();
+  const { db, appId } = useFirebase();
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(false);
 
@@ -25,7 +26,6 @@ export function OrdersModal({ isOpen, onOpenChange }: OrdersModalProps) {
       if (!isOpen || !user || !appId) return;
 
       setLoading(true);
-      const { db } = getFirebaseInstances();
       if (!db) {
           setLoading(false);
           return;
@@ -49,7 +49,7 @@ export function OrdersModal({ isOpen, onOpenChange }: OrdersModalProps) {
     };
 
     fetchOrders();
-  }, [isOpen, user, appId]);
+  }, [isOpen, user, appId, db]);
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>

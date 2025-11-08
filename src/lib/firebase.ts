@@ -1,44 +1,32 @@
+
 'use client';
 
 import { initializeApp, getApp, type FirebaseApp } from 'firebase/app';
-import { getAuth, type Auth } from 'firebase/auth';
-import { getFirestore, setLogLevel, type Firestore } from 'firebase/firestore';
-import { firebaseConfig, appId as firebaseAppId, initialAuthToken } from '@/firebase/config';
+import { getAuth, type Auth, connectAuthEmulator } from 'firebase/auth';
+import { getFirestore, type Firestore, connectFirestoreEmulator } from 'firebase/firestore';
+import { firebaseConfig, initialAuthToken, appId as firebaseAppId } from '@/firebase/config';
 
-let app: FirebaseApp | null = null;
-let auth: Auth | null = null;
-let db: Firestore | null = null;
-let appId: string | null = null;
+let app: FirebaseApp;
+let auth: Auth;
+let db: Firestore;
 
 function initializeFirebase() {
-  if (app) return { app, auth, db, appId };
+  const isInitialized = !!app;
 
-  if (typeof window === 'undefined') {
-    return { app: null, auth: null, db: null, appId: null };
-  }
-  
-  appId = firebaseAppId;
+  if (!isInitialized) {
+    try {
+      app = getApp('haritha-hub');
+    } catch (e) {
+      app = initializeApp(firebaseConfig, 'haritha-hub');
+    }
 
-  if (!firebaseConfig || !appId) {
-    console.error('Firebase configuration or App ID is missing.');
-    return { app: null, auth: null, db: null, appId: null };
-  }
-
-  try {
-    app = getApp('haritha-hub');
-  } catch (e) {
-    app = initializeApp(firebaseConfig, 'haritha-hub');
+    auth = getAuth(app);
+    db = getFirestore(app);
   }
 
-  auth = getAuth(app);
-  db = getFirestore(app);
-  setLogLevel('debug');
-  
-  return { app, auth, db, appId };
+  return { app, auth, db, appId: firebaseAppId, isInitialized };
 }
 
-export function getFirebaseInstances() {
-    return initializeFirebase();
-}
+export const { app: firebaseApp, auth: firebaseAuth, db: firestoreDb, appId } = initializeFirebase();
 
 export const getInitialAuthToken = (): string | null => initialAuthToken;

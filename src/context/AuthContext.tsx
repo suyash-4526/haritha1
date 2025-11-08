@@ -2,8 +2,9 @@
 
 import { createContext, useContext, useState, useEffect, type ReactNode } from 'react';
 import { onAuthStateChanged, signInWithCustomToken, signInAnonymously, type User } from 'firebase/auth';
-import { getFirebaseInstances, getInitialAuthToken } from '@/lib/firebase';
+import { useFirebase } from '@/firebase';
 import { Skeleton } from '@/components/ui/skeleton';
+import { getInitialAuthToken } from '@/lib/firebase';
 
 interface AuthContextType {
   user: User | null;
@@ -18,17 +19,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [isAnonymous, setIsAnonymous] = useState<boolean | null>(null);
-  const [appId, setAppId] = useState<string | null>(null);
+  const { auth, appId } = useFirebase();
 
   useEffect(() => {
-    const { auth, appId: firebaseAppId } = getFirebaseInstances();
-    if (!auth || !firebaseAppId) {
-        // Retry or handle error if firebase is not initialized
+    if (!auth) {
+        // Firebase might not be initialized yet
         const timer = setTimeout(() => setLoading(false), 2000); // prevent infinite loading screen
         return () => clearTimeout(timer);
     };
-
-    setAppId(firebaseAppId);
 
     const initialAuthToken = getInitialAuthToken();
     if (initialAuthToken) {
@@ -49,7 +47,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
 
     return () => unsubscribe();
-  }, []);
+  }, [auth]);
 
   if (loading) {
     return (
@@ -68,7 +66,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, isAnonymous, loading, appId }}>
+    <AuthContext.Provider value={{ user, isAnonymous, loading, appId: appId }}>
       {children}
     </AuthContext.Provider>
   );

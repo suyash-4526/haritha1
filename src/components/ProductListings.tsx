@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { collection, onSnapshot, query } from 'firebase/firestore';
-import { getFirebaseInstances } from '@/lib/firebase';
+import { useFirebase } from '@/firebase';
 import type { Product } from '@/lib/types';
 import { useAuth } from '@/context/AuthContext';
 import { ProductCard } from './ProductCard';
@@ -11,15 +11,13 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 export function ProductListings() {
   const { appId } = useAuth();
+  const { db } = useFirebase();
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<'all' | 'organic' | 'inorganic'>('all');
 
   useEffect(() => {
-    if (!appId) return;
-
-    const { db } = getFirebaseInstances();
-    if (!db) return;
+    if (!appId || !db) return;
 
     setLoading(true);
     const productsCollectionPath = `/artifacts/${appId}/public/data/products`;
@@ -38,7 +36,7 @@ export function ProductListings() {
     });
 
     return () => unsubscribe();
-  }, [appId]);
+  }, [appId, db]);
 
   const filteredProducts = products.filter((product) => {
     if (filter === 'all') return true;

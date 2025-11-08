@@ -4,7 +4,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
 import { Button } from '@/components/ui/button';
 import { ShoppingCart, LogIn, LogOut } from 'lucide-react';
-import { getFirebaseInstances } from '@/lib/firebase';
+import { useFirebase } from '@/firebase';
 import { signOut } from 'firebase/auth';
 
 interface HeaderProps {
@@ -17,9 +17,9 @@ interface HeaderProps {
 export function Header({ setView, setAuthModalOpen, setCartModalOpen, setOrdersModalOpen }: HeaderProps) {
   const { user, isAnonymous } = useAuth();
   const { cartCount } = useCart();
+  const { auth } = useFirebase();
 
   const handleLogout = async () => {
-    const { auth } = getFirebaseInstances();
     if (auth) {
       await signOut(auth);
     }
