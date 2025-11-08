@@ -22,7 +22,7 @@ interface HeaderProps {
 }
 
 export function Header({ setCartModalOpen }: HeaderProps) {
-  const { cartCount } = useCart();
+  const { cartCount, isClient } = useCart();
   const { user, isUserLoading } = useUser();
   const auth = useAuth();
 
@@ -54,7 +54,7 @@ export function Header({ setCartModalOpen }: HeaderProps) {
         <div className="ml-auto flex items-center space-x-4">
           <Button variant="ghost" size="icon" onClick={() => setCartModalOpen(true)} className="relative">
             <ShoppingCart className="h-5 w-5" />
-            {cartCount > 0 && (
+            {isClient && cartCount > 0 && (
               <span className="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-xs text-primary-foreground">{cartCount}</span>
             )}
             <span className="sr-only">Shopping Cart</span>
