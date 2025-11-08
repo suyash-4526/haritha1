@@ -11,6 +11,7 @@ interface CartContextType {
   decreaseCartQuantity: (productId: string) => void;
   removeFromCart: (productId: string) => void;
   clearCart: () => void;
+  checkout: () => void;
   cartCount: number;
   totalPrice: number;
   products: Product[];
@@ -30,15 +31,21 @@ export function CartProvider({ children }: { children: ReactNode }) {
   };
 
   const handleAddToCart = (product: Product) => {
-    // Check if there is stock available
+    const productInCart = cart.find((item) => item.id === product.id);
     const productInStock = products.find(p => p.id === product.id);
-    if (!productInStock || productInStock.quantity <= 0) {
-      toast({
-        title: "Out of Stock",
-        description: `${product.name} is currently out of stock.`,
-        variant: "destructive",
-      });
-      return;
+
+    if (!productInStock) return;
+
+    const availableStock = productInStock.quantity;
+    const cartQuantity = productInCart ? productInCart.cartQuantity : 0;
+
+    if (availableStock <= 0 || cartQuantity >= availableStock) {
+        toast({
+            title: "Out of Stock",
+            description: `No more ${product.name} available.`,
+            variant: "destructive",
+        });
+        return;
     }
 
     setCart(prevCart => {
@@ -102,6 +109,15 @@ export function CartProvider({ children }: { children: ReactNode }) {
     setCart([]);
   }
 
+  const checkout = () => {
+    // This function will clear the cart without returning items to stock.
+    setCart([]);
+    toast({
+        title: "Success!",
+        description: "Your order has been placed."
+    });
+  }
+
   const addProduct = (productData: Omit<Product, 'id'>) => {
     const newProduct: Product = {
       ...productData,
@@ -119,7 +135,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const totalPrice = useMemo(() => cart.reduce((total, item) => total + item.price * item.cartQuantity, 0), [cart]);
 
   return (
-    <CartContext.Provider value={{ cart, addToCart: handleAddToCart, decreaseCartQuantity, removeFromCart, clearCart, cartCount, totalPrice, products, addProduct, getProductById }}>
+    <CartContext.Provider value={{ cart, addToCart: handleAddToCart, decreaseCartQuantity, removeFromCart, clearCart, checkout, cartCount, totalPrice, products, addProduct, getProductById }}>
       {children}
     </CartContext.Provider>
   );

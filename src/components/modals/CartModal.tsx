@@ -2,7 +2,6 @@
 
 import Image from 'next/image';
 import { useCart } from '@/context/CartContext';
-import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -14,26 +13,12 @@ interface CartModalProps {
 }
 
 export function CartModal({ isOpen, onOpenChange }: CartModalProps) {
-  const { cart, addToCart, decreaseCartQuantity, removeFromCart, clearCart, cartCount, totalPrice, getProductById } = useCart();
-  const { toast } = useToast();
+  const { cart, addToCart, decreaseCartQuantity, removeFromCart, clearCart, checkout, cartCount, totalPrice, getProductById } = useCart();
 
-  const handleCheckout = async () => {
-    toast({
-        title: "Success!",
-        description: "Your order has been placed."
-    });
-    // In a real app, the cart would be permanently cleared on the backend.
-    // Here we will just empty it.
-    setCart([]);
+  const handleCheckout = () => {
+    checkout();
     onOpenChange(false);
   };
-  
-  // A function to set cart to empty for the checkout simulation
-  const setCart = (cart: any) => {
-    if(cart.length === 0) {
-        clearCart();
-    }
-  }
 
   const formattedTotalPrice = new Intl.NumberFormat('en-IN', {
     style: 'currency',
