@@ -27,18 +27,18 @@ export function ProductCard({ product }: ProductCardProps) {
 
   return (
     <Card className="flex flex-col h-full overflow-hidden transition-shadow hover:shadow-lg">
-      <CardHeader>
+      <CardHeader className="p-0">
         <div className="relative aspect-[3/2] w-full overflow-hidden rounded-t-lg">
           <Image
             src={product.imageUrl || fallbackImage?.imageUrl || ''}
             alt={product.name}
             fill
             className="object-cover"
-            data-ai-hint={fallbackImage?.imageHint}
+            data-ai-hint={product.type === 'organic' ? 'pesticide organic' : 'pesticide inorganic'}
           />
         </div>
       </CardHeader>
-      <CardContent className="flex-grow">
+      <CardContent className="flex-grow p-6">
         <div className="flex justify-between items-start">
             <CardTitle className="text-lg mb-2">{product.name}</CardTitle>
             <Badge variant={product.type === 'organic' ? 'default' : 'secondary'} className={`capitalize ${product.type === 'inorganic' && 'bg-accent text-accent-foreground'}`}>
@@ -50,7 +50,7 @@ export function ProductCard({ product }: ProductCardProps) {
         <p className="text-xl font-bold text-primary my-2">{formattedPrice}</p>
         <p className="text-sm text-muted-foreground line-clamp-2">{product.description}</p>
       </CardContent>
-      <CardFooter>
+      <CardFooter className="p-6 pt-0">
         <Button className="w-full" onClick={() => addToCart(product)}>
           <ShoppingCart className="mr-2 h-4 w-4" /> Add to Cart
         </Button>

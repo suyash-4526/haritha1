@@ -7,7 +7,7 @@ export const mockProducts: Product[] = [
     description: 'A powerful organic insecticide and fungicide derived from the neem tree. Safe for plants, pets, and humans.',
     price: 1200,
     type: 'organic',
-    imageUrl: 'https://placehold.co/600x400/22c55e/ffffff?text=Neem+Oil',
+    imageUrl: 'https://picsum.photos/seed/1/600/400',
   },
   {
     id: '2',
@@ -15,7 +15,7 @@ export const mockProducts: Product[] = [
     description: 'A broad-spectrum systemic herbicide used to kill weeds, especially annual broadleaf weeds and grasses.',
     price: 2500,
     type: 'inorganic',
-    imageUrl: 'https://placehold.co/600x400/f97316/ffffff?text=Herbicide',
+    imageUrl: 'https://picsum.photos/seed/2/600/400',
   },
   {
     id: '3',
@@ -23,7 +23,7 @@ export const mockProducts: Product[] = [
     description: 'Derived from a soil bacterium, effective against a wide variety of insects including caterpillars, thrips, and leafminers.',
     price: 1800,
     type: 'organic',
-    imageUrl: 'https://placehold.co/600x400/22c55e/ffffff?text=Spinosad',
+    imageUrl: 'https://picsum.photos/seed/3/600/400',
   },
   {
     id: '4',
@@ -31,7 +31,7 @@ export const mockProducts: Product[] = [
     description: 'An effective organic treatment for a wide range of fungal and bacterial diseases on vegetables, fruits, and flowers.',
     price: 950,
     type: 'organic',
-    imageUrl: 'https://placehold.co/600x400/22c55e/ffffff?text=Fungicide',
+    imageUrl: 'https://picsum.photos/seed/4/600/400',
   },
   {
     id: '5',
@@ -39,7 +39,7 @@ export const mockProducts: Product[] = [
     description: 'A systemic insecticide that acts on the central nervous system of insects. Highly effective against sucking insects.',
     price: 3100,
     type: 'inorganic',
-    imageUrl: 'https://placehold.co/600x400/f97316/ffffff?text=Insecticide',
+    imageUrl: 'https://picsum.photos/seed/5/600/400',
   },
   {
     id: '6',
@@ -47,7 +47,7 @@ export const mockProducts: Product[] = [
     description: 'Highly refined mineral oil that controls a range of pests like aphids, mites, and scale insects by smothering them.',
     price: 800,
     type: 'organic',
-    imageUrl: 'https://placehold.co/600x400/22c55e/ffffff?text=Horticultural+Oil',
+    imageUrl: 'https://picsum.photos/seed/6/600/400',
   },
   {
     id: '7',
@@ -55,7 +55,7 @@ export const mockProducts: Product[] = [
     description: 'A broad-spectrum contact fungicide used to protect a wide range of crops from various fungal diseases.',
     price: 2200,
     type: 'inorganic',
-    imageUrl: 'https://placehold.co/600x400/f97316/ffffff?text=Fungicide',
+    imageUrl: 'https://picsum.photos/seed/7/600/400',
   },
   {
     id: '8',
@@ -63,6 +63,6 @@ export const mockProducts: Product[] = [
     description: 'A microbial insecticide used for the control of larval stages of lepidopteran insects like cabbage worms and tomato hornworms.',
     price: 1500,
     type: 'organic',
-    imageUrl: 'https://placehold.co/600x400/22c55e/ffffff?text=BT+Insecticide',
+    imageUrl: 'https://picsum.photos/seed/8/600/400',
   },
 ];
