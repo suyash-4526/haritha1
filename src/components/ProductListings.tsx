@@ -1,13 +1,13 @@
 'use client';
 
 import { useState } from 'react';
+import { useCart } from '@/context/CartContext';
 import type { Product } from '@/lib/types';
-import { mockProducts } from '@/lib/mock-data';
 import { ProductCard } from './ProductCard';
 import { Button } from '@/components/ui/button';
 
 export function ProductListings() {
-  const [products] = useState<Product[]>(mockProducts);
+  const { products } = useCart();
   const [filter, setFilter] = useState<'all' | 'organic' | 'inorganic'>('all');
 
   const filteredProducts = products.filter((product) => {

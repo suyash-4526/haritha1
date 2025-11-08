@@ -1,0 +1,77 @@
+'use client';
+
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useCart } from '@/context/CartContext';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+
+export function SellProductForm() {
+  const [name, setName] = useState('');
+  const [description, setDescription] = useState('');
+  const [price, setPrice] = useState('');
+  const [type, setType] = useState<'organic' | 'inorganic'>('organic');
+  const { addProduct } = useCart();
+  const router = useRouter();
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name || !description || !price) {
+        // Maybe show a toast later
+        return;
+    }
+
+    addProduct({
+      name,
+      description,
+      price: parseInt(price, 10),
+      type,
+    });
+
+    router.push('/');
+  };
+
+  return (
+    <Card>
+      <form onSubmit={handleSubmit}>
+        <CardHeader>
+            <CardTitle>Product Details</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <div className="space-y-2">
+            <Label htmlFor="name">Product Name</Label>
+            <Input id="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g., Neem Oil Concentrate" required />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="description">Description</Label>
+            <Textarea id="description" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Describe your product..." required />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="price">Price (INR)</Label>
+            <Input id="price" type="number" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="e.g., 1200" required />
+          </div>
+          <div className="space-y-2">
+            <Label>Product Type</Label>
+            <RadioGroup defaultValue="organic" value={type} onValueChange={(value: 'organic' | 'inorganic') => setType(value)}>
+                <div className="flex items-center space-x-2">
+                    <RadioGroupItem value="organic" id="organic" />
+                    <Label htmlFor="organic">Organic</Label>
+                </div>
+                <div className="flex items-center space-x-2">
+                    <RadioGroupItem value="inorganic" id="inorganic" />
+                    <Label htmlFor="inorganic">Inorganic</Label>
+                </div>
+            </RadioGroup>
+          </div>
+        </CardContent>
+        <CardFooter>
+          <Button type="submit" className="w-full">List Product</Button>
+        </CardFooter>
+      </form>
+    </Card>
+  );
+}

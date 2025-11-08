@@ -3,6 +3,7 @@
 import { createContext, useContext, useState, type ReactNode, useMemo } from 'react';
 import type { CartItem, Product } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
+import { mockProducts } from '@/lib/mock-data';
 
 interface CartContextType {
   cart: CartItem[];
@@ -11,12 +12,15 @@ interface CartContextType {
   clearCart: () => void;
   cartCount: number;
   totalPrice: number;
+  products: Product[];
+  addProduct: (product: Omit<Product, 'id' | 'imageUrl'>) => void;
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const [cart, setCart] = useState<CartItem[]>([]);
+  const [products, setProducts] = useState<Product[]>(mockProducts);
   const { toast } = useToast();
 
   const addToCart = (product: Product) => {
@@ -30,9 +34,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
         return;
     }
 
-    setCart((prevCart) => {
-      return [...prevCart, { ...product, quantity: 1 }];
-    });
+    const newCart = [...cart, { ...product, quantity: 1 }];
+    setCart(newCart);
     
     toast({
       title: "Added to Cart",
@@ -48,12 +51,25 @@ export function CartProvider({ children }: { children: ReactNode }) {
     setCart([]);
   }
 
+  const addProduct = (productData: Omit<Product, 'id' | 'imageUrl'>) => {
+    const newProduct: Product = {
+      ...productData,
+      id: (products.length + 1).toString(),
+      imageUrl: `https://picsum.photos/seed/${products.length + 1}/600/400`,
+    };
+    setProducts(prevProducts => [...prevProducts, newProduct]);
+    toast({
+      title: "Product Listed!",
+      description: `${newProduct.name} is now available for sale.`
+    });
+  }
+
   const cartCount = useMemo(() => cart.length, [cart]);
 
   const totalPrice = useMemo(() => cart.reduce((total, item) => total + item.price, 0), [cart]);
 
   return (
-    <CartContext.Provider value={{ cart, addToCart, removeFromCart, clearCart, cartCount, totalPrice }}>
+    <CartContext.Provider value={{ cart, addToCart, removeFromCart, clearCart, cartCount, totalPrice, products, addProduct }}>
       {children}
     </CartContext.Provider>
   );

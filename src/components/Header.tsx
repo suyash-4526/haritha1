@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useCart } from '@/context/CartContext';
 import { Button } from '@/components/ui/button';
 import { ShoppingCart } from 'lucide-react';
@@ -14,13 +15,16 @@ export function Header({ setCartModalOpen }: HeaderProps) {
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-card shadow-sm">
       <div className="container mx-auto flex h-16 items-center px-4">
-        <h1
-          className="text-2xl font-bold text-primary cursor-pointer"
-        >
-          Haritha Hub
-        </h1>
+        <Link href="/">
+          <h1
+            className="text-2xl font-bold text-primary cursor-pointer"
+          >
+            Haritha Hub
+          </h1>
+        </Link>
         <nav className="ml-10 hidden md:flex items-center space-x-6 text-sm font-medium">
-          <a href="#" className="transition-colors hover:text-primary">Home</a>
+          <Link href="/" className="transition-colors hover:text-primary">Home</Link>
+          <Link href="/sell" className="transition-colors hover:text-primary">Sell Product</Link>
         </nav>
         <div className="ml-auto flex items-center space-x-4">
           <Button variant="ghost" size="icon" onClick={() => setCartModalOpen(true)}>
