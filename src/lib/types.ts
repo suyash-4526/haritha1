@@ -21,3 +21,18 @@ export interface Order {
   totalPrice: number;
   orderDate: Date;
 }
+
+export interface UserProfile {
+  id: string;
+  name: string;
+  contact: string;
+  address: {
+    floor: string;
+    house: string;
+    area: string;
+    city: string;
+    landmark: string;
+    state: string;
+    pincode: string;
+  };
+}

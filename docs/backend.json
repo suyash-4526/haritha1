@@ -56,6 +56,70 @@
         "quantity",
         "sellerId"
       ]
+    },
+    "UserProfile": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User Profile",
+      "type": "object",
+      "description": "Stores user profile information.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "The user's full name."
+        },
+        "contact": {
+          "type": "string",
+          "description": "The user's contact phone number."
+        },
+        "address": {
+          "type": "object",
+          "description": "The user's shipping address.",
+          "properties": {
+            "floor": {
+              "type": "string",
+              "description": "Floor number or apartment number."
+            },
+            "house": {
+              "type": "string",
+              "description": "House or building number and street."
+            },
+            "area": {
+              "type": "string",
+              "description": "The local area or neighborhood."
+            },
+            "city": {
+              "type": "string",
+              "description": "The city."
+            },
+            "landmark": {
+              "type": "string",
+              "description": "A nearby landmark."
+            },
+            "state": {
+              "type": "string",
+              "description": "The state or province."
+            },
+            "pincode": {
+              "type": "string",
+              "description": "The postal or ZIP code."
+            }
+          },
+          "required": [
+            "floor",
+            "house",
+            "area",
+            "city",
+            "landmark",
+            "state",
+            "pincode"
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "contact",
+        "address"
+      ]
     }
   },
   "auth": {
@@ -73,6 +137,16 @@
             "$ref": "#/entities/Product"
           },
           "description": "Stores all product information for the marketplace."
+        }
+      },
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "UserProfile",
+          "schema": {
+            "$ref": "#/entities/UserProfile"
+          },
+          "description": "Stores user profile data, keyed by the user's auth UID."
         }
       }
     ]

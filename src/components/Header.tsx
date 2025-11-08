@@ -77,6 +77,12 @@ export function Header({ setCartModalOpen }: HeaderProps) {
                   {!user.isAnonymous && <p className='text-xs text-muted-foreground font-normal'>{user.email}</p>}
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
+                <Link href="/profile">
+                  <DropdownMenuItem className="cursor-pointer">
+                    <UserIcon className="mr-2 h-4 w-4" />
+                    <span>Profile</span>
+                  </DropdownMenuItem>
+                </Link>
                  <DropdownMenuItem onClick={handleLogout} className="cursor-pointer">
                   <LogOut className="mr-2 h-4 w-4" />
                   <span>Log out</span>

@@ -25,5 +25,15 @@ service cloud.firestore {
       // Only the seller can update or delete their own product.
       allow update, delete: if isSignedIn() && resource.data.sellerId == request.auth.uid;
     }
+
+    // Users collection
+    // Allow users to create their own profile.
+    // Do not allow users to update their profile once created.
+    // Allow users to read their own profile.
+    match /users/{userId} {
+      allow get: if isSignedIn() && isOwner(userId);
+      allow create: if isSignedIn() && isOwner(userId);
+      allow update, delete: if false; // Once created, profile cannot be changed.
+    }
   }
 }
