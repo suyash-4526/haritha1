@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useState, type ReactNode, useMemo } from 'react';
+import { createContext, useContext, useState, type ReactNode, useMemo, useEffect } from 'react';
 import type { CartItem, Product } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { mockProducts } from '@/lib/mock-data';
@@ -22,9 +22,32 @@ interface CartContextType {
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
 export function CartProvider({ children }: { children: ReactNode }) {
-  const [cart, setCart] = useState<CartItem[]>([]);
-  const [products, setProducts] = useState<Product[]>(mockProducts);
   const { toast } = useToast();
+
+  const [products, setProducts] = useState<Product[]>(() => {
+    if (typeof window !== 'undefined') {
+      const savedProducts = localStorage.getItem('products');
+      return savedProducts ? JSON.parse(savedProducts) : mockProducts;
+    }
+    return mockProducts;
+  });
+
+  const [cart, setCart] = useState<CartItem[]>(() => {
+    if (typeof window !== 'undefined') {
+      const savedCart = localStorage.getItem('cart');
+      return savedCart ? JSON.parse(savedCart) : [];
+    }
+    return [];
+  });
+
+  useEffect(() => {
+    localStorage.setItem('products', JSON.stringify(products));
+  }, [products]);
+
+  useEffect(() => {
+    localStorage.setItem('cart', JSON.stringify(cart));
+  }, [cart]);
+
 
   const getProductById = (productId: string) => {
     return products.find(p => p.id === productId);
@@ -39,7 +62,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     const availableStock = productInStock.quantity;
     const cartQuantity = productInCart ? productInCart.cartQuantity : 0;
 
-    if (availableStock <= 0 || cartQuantity >= availableStock) {
+    if (cartQuantity >= availableStock) {
         toast({
             title: "Out of Stock",
             description: `No more ${product.name} available.`,
@@ -60,12 +83,6 @@ export function CartProvider({ children }: { children: ReactNode }) {
         return [...prevCart, { ...product, cartQuantity: 1 }];
       }
     });
-
-    setProducts(prevProducts =>
-      prevProducts.map(p =>
-        p.id === product.id ? { ...p, quantity: p.quantity - 1 } : p
-      )
-    );
     
     toast({
       title: "Added to Cart",
@@ -82,8 +99,6 @@ export function CartProvider({ children }: { children: ReactNode }) {
     } else {
         setCart(prevCart => prevCart.filter(item => item.id !== productId));
     }
-
-    setProducts(prevProducts => prevProducts.map(p => p.id === productId ? {...p, quantity: p.quantity + 1} : p));
   };
   
   const removeFromCart = (productId: string) => {
@@ -91,26 +106,25 @@ export function CartProvider({ children }: { children: ReactNode }) {
     if (!itemInCart) return;
 
     setCart((prevCart) => prevCart.filter((item) => item.id !== productId));
-    setProducts(prevProducts => prevProducts.map(p => p.id === productId ? {...p, quantity: p.quantity + itemInCart.cartQuantity} : p))
   };
 
   const clearCart = () => {
-    // Return quantities to stock
-    setProducts(prevProducts => {
-        const newProducts = [...prevProducts];
-        cart.forEach(cartItem => {
-            const productIndex = newProducts.findIndex(p => p.id === cartItem.id);
-            if(productIndex !== -1) {
-                newProducts[productIndex].quantity += cartItem.cartQuantity;
-            }
-        });
-        return newProducts;
-    });
     setCart([]);
   }
 
   const checkout = () => {
     // This function will clear the cart without returning items to stock.
+    setProducts(prevProducts => {
+      const newProducts = [...prevProducts];
+      cart.forEach(cartItem => {
+          const productIndex = newProducts.findIndex(p => p.id === cartItem.id);
+          if(productIndex !== -1) {
+              newProducts[productIndex].quantity -= cartItem.cartQuantity;
+          }
+      });
+      return newProducts;
+    });
+
     setCart([]);
     toast({
         title: "Success!",

@@ -38,7 +38,7 @@ export function CartModal({ isOpen, onOpenChange }: CartModalProps) {
               <div className="space-y-4 pr-6">
                 {cart.map((item) => {
                     const productInStock = getProductById(item.id);
-                    const canAddMore = productInStock && productInStock.quantity > 0;
+                    const canAddMore = productInStock && (productInStock.quantity > item.cartQuantity);
                     return (
                         <div key={item.id} className="flex items-center justify-between">
                             <div className="flex items-center gap-4">
