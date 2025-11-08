@@ -13,7 +13,7 @@ import { useToast } from '@/hooks/use-toast';
 interface CartModalProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
-  onCheckout: () => void;
+  onCheckout?: () => void;
 }
 
 export function CartModal({ isOpen, onOpenChange, onCheckout }: CartModalProps) {
@@ -34,7 +34,9 @@ export function CartModal({ isOpen, onOpenChange, onCheckout }: CartModalProps) 
       router.push('/login');
       return;
     }
-    onCheckout();
+    if (onCheckout) {
+      onCheckout();
+    }
   };
 
   const formattedTotalPrice = new Intl.NumberFormat('en-IN', {
@@ -49,10 +51,9 @@ export function CartModal({ isOpen, onOpenChange, onCheckout }: CartModalProps) 
           <DialogTitle>Your Cart ({cartCount})</DialogTitle>
           <DialogDescription>Review the items in your cart before checkout.</DialogDescription>
         </DialogHeader>
-        <div className="my-4">
-          <ScrollArea className="h-72">
+        <ScrollArea className="max-h-[60vh] pr-6">
             {cart.length > 0 ? (
-              <div className="space-y-4 pr-6">
+              <div className="space-y-4">
                 {cart.map((item) => {
                     const productInStock = getProductById(item.id);
                     const canAddMore = productInStock && (productInStock.quantity > item.cartQuantity);
@@ -80,10 +81,9 @@ export function CartModal({ isOpen, onOpenChange, onCheckout }: CartModalProps) 
                 })}
               </div>
             ) : (
-              <p className="text-muted-foreground text-center">Your cart is empty.</p>
+              <p className="text-muted-foreground text-center py-8">Your cart is empty.</p>
             )}
-          </ScrollArea>
-        </div>
+        </ScrollArea>
         {cart.length > 0 && (
             <DialogFooter className="sm:justify-between items-center gap-4 pt-4 border-t">
             <div className="text-lg font-bold">Total: {formattedTotalPrice}</div>

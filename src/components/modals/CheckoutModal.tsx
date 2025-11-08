@@ -12,6 +12,7 @@ import { doc } from 'firebase/firestore';
 import type { UserProfile, OrderDetails } from '@/lib/types';
 import { addDays } from 'date-fns';
 import { Skeleton } from '../ui/skeleton';
+import { ScrollArea } from '../ui/scroll-area';
 
 interface CheckoutModalProps {
     isOpen: boolean;
@@ -78,24 +79,20 @@ export function CheckoutModal({ isOpen, onOpenChange, onConfirmCheckout }: Check
 
     const isConfirmDisabled = (addressOption === 'custom' && !customAddress) || isProfileLoading;
 
-    if (!user || !userProfile) {
-        return (
+    if (!user || (!userProfile && !isProfileLoading)) {
+         return (
             <Dialog open={isOpen} onOpenChange={onOpenChange}>
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle>Loading...</DialogTitle>
+                        <DialogTitle>Profile Not Found</DialogTitle>
+                        <DialogDescription>Please complete your profile before checking out.</DialogDescription>
                     </DialogHeader>
-                    <div className="space-y-4">
-                        <Skeleton className="h-8 w-1/3" />
-                        <Skeleton className="h-20 w-full" />
-                        <Skeleton className="h-10 w-full" />
-                    </div>
                 </DialogContent>
             </Dialog>
         );
     }
     
-    const defaultAddress = `${userProfile.address.floor}, ${userProfile.address.house}, ${userProfile.address.area}, ${userProfile.address.city}, ${userProfile.address.state} - ${userProfile.address.pincode}`;
+    const defaultAddress = userProfile ? `${userProfile.address.floor}, ${userProfile.address.house}, ${userProfile.address.area}, ${userProfile.address.city}, ${userProfile.address.state} - ${userProfile.address.pincode}` : '';
 
 
     return (
@@ -105,51 +102,63 @@ export function CheckoutModal({ isOpen, onOpenChange, onConfirmCheckout }: Check
                     <DialogTitle>Confirm Your Order</DialogTitle>
                     <DialogDescription>Review your details before placing the order.</DialogDescription>
                 </DialogHeader>
-                <div className="space-y-6 py-4">
-                    <div>
-                        <h3 className='font-medium mb-2'>Shipping Information</h3>
-                        <p className='text-sm'><span className='font-semibold'>Name:</span> {userProfile.name}</p>
-                        <p className='text-sm'><span className='font-semibold'>Contact:</span> {userProfile.contact}</p>
-                    </div>
-
-                    <div>
-                        <Label>Delivery Address</Label>
-                        <RadioGroup value={addressOption} onValueChange={setAddressOption} className="mt-2 space-y-2">
-                            <div className="flex items-center space-x-2">
-                                <RadioGroupItem value="default" id="default-address" />
-                                <Label htmlFor="default-address" className='font-normal text-sm'>{defaultAddress}</Label>
+                 <ScrollArea className="max-h-[60vh] pr-6">
+                    <div className="space-y-6 py-4">
+                        {isProfileLoading ? (
+                             <div className="space-y-4">
+                                <Skeleton className="h-8 w-1/3" />
+                                <Skeleton className="h-20 w-full" />
+                                <Skeleton className="h-10 w-full" />
                             </div>
-                            <div className="flex items-center space-x-2">
-                                <RadioGroupItem value="custom" id="custom-address" />
-                                <Label htmlFor="custom-address" className='font-normal'>Use a different address</Label>
-                            </div>
-                        </RadioGroup>
+                        ) : userProfile && (
+                             <>
+                                <div>
+                                    <h3 className='font-medium mb-2'>Shipping Information</h3>
+                                    <p className='text-sm'><span className='font-semibold'>Name:</span> {userProfile.name}</p>
+                                    <p className='text-sm'><span className='font-semibold'>Contact:</span> {userProfile.contact}</p>
+                                </div>
 
-                        {addressOption === 'custom' && (
-                            <Textarea
-                                placeholder="Enter your full delivery address"
-                                value={customAddress}
-                                onChange={(e) => setCustomAddress(e.target.value)}
-                                className="mt-2"
-                            />
+                                <div>
+                                    <Label>Delivery Address</Label>
+                                    <RadioGroup value={addressOption} onValueChange={setAddressOption} className="mt-2 space-y-2">
+                                        <div className="flex items-start space-x-2">
+                                            <RadioGroupItem value="default" id="default-address" className="mt-1" />
+                                            <Label htmlFor="default-address" className='font-normal text-sm leading-tight'>{defaultAddress}</Label>
+                                        </div>
+                                        <div className="flex items-center space-x-2">
+                                            <RadioGroupItem value="custom" id="custom-address" />
+                                            <Label htmlFor="custom-address" className='font-normal'>Use a different address</Label>
+                                        </div>
+                                    </RadioGroup>
+
+                                    {addressOption === 'custom' && (
+                                        <Textarea
+                                            placeholder="Enter your full delivery address"
+                                            value={customAddress}
+                                            onChange={(e) => setCustomAddress(e.target.value)}
+                                            className="mt-2"
+                                        />
+                                    )}
+                                </div>
+
+                                <div>
+                                    <Label htmlFor="instructions">Delivery Instructions (Optional)</Label>
+                                    <Textarea
+                                        id="instructions"
+                                        placeholder="e.g., Leave at the front door"
+                                        value={deliveryInstructions}
+                                        onChange={(e) => setDeliveryInstructions(e.target.value)}
+                                    />
+                                </div>
+                                
+                                <div>
+                                    <h3 className='font-medium'>Payment Method</h3>
+                                    <p className='text-sm text-muted-foreground'>Cash on Delivery</p>
+                                </div>
+                            </>
                         )}
                     </div>
-
-                     <div>
-                        <Label htmlFor="instructions">Delivery Instructions (Optional)</Label>
-                        <Textarea
-                            id="instructions"
-                            placeholder="e.g., Leave at the front door"
-                            value={deliveryInstructions}
-                            onChange={(e) => setDeliveryInstructions(e.target.value)}
-                        />
-                    </div>
-                    
-                    <div>
-                        <h3 className='font-medium'>Payment Method</h3>
-                        <p className='text-sm text-muted-foreground'>Cash on Delivery</p>
-                    </div>
-                </div>
+                </ScrollArea>
 
                 <DialogFooter>
                     <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
