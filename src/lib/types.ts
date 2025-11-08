@@ -9,7 +9,7 @@ export interface Product {
 }
 
 export type CartItem = Product & {
-  quantity: 1;
+  cartQuantity: number;
 };
 
 export interface Order {

@@ -8,12 +8,14 @@ import { mockProducts } from '@/lib/mock-data';
 interface CartContextType {
   cart: CartItem[];
   addToCart: (product: Product) => void;
+  decreaseCartQuantity: (productId: string) => void;
   removeFromCart: (productId: string) => void;
   clearCart: () => void;
   cartCount: number;
   totalPrice: number;
   products: Product[];
   addProduct: (product: Omit<Product, 'id'>) => void;
+  getProductById: (productId: string) => Product | undefined;
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
@@ -23,31 +25,80 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [products, setProducts] = useState<Product[]>(mockProducts);
   const { toast } = useToast();
 
+  const getProductById = (productId: string) => {
+    return products.find(p => p.id === productId);
+  };
+
   const handleAddToCart = (product: Product) => {
-    const existingItem = cart.find((item) => item.id === product.id);
-    if (existingItem) {
-        toast({
-            title: "Already in Cart",
-            description: `${product.name} is already in your cart.`,
-            variant: "default",
-        })
-        return;
+    // Check if there is stock available
+    const productInStock = products.find(p => p.id === product.id);
+    if (!productInStock || productInStock.quantity <= 0) {
+      toast({
+        title: "Out of Stock",
+        description: `${product.name} is currently out of stock.`,
+        variant: "destructive",
+      });
+      return;
     }
 
-    const newCart = [...cart, { ...product, quantity: 1 }];
-    setCart(newCart);
+    setCart(prevCart => {
+      const existingItem = prevCart.find(item => item.id === product.id);
+      if (existingItem) {
+        return prevCart.map(item =>
+          item.id === product.id
+            ? { ...item, cartQuantity: item.cartQuantity + 1 }
+            : item
+        );
+      } else {
+        return [...prevCart, { ...product, cartQuantity: 1 }];
+      }
+    });
+
+    setProducts(prevProducts =>
+      prevProducts.map(p =>
+        p.id === product.id ? { ...p, quantity: p.quantity - 1 } : p
+      )
+    );
     
     toast({
       title: "Added to Cart",
-      description: `${product.name} has been added to your cart.`,
-    })
+      description: `1 x ${product.name} has been added to your cart.`,
+    });
   };
 
-  const removeFromCart = (productId: string) => {
-    setCart((prevCart) => prevCart.filter((item) => item.id !== productId));
+  const decreaseCartQuantity = (productId: string) => {
+    const itemInCart = cart.find(item => item.id === productId);
+    if (!itemInCart) return;
+
+    if (itemInCart.cartQuantity > 1) {
+        setCart(prevCart => prevCart.map(item => item.id === productId ? {...item, cartQuantity: item.cartQuantity - 1} : item));
+    } else {
+        setCart(prevCart => prevCart.filter(item => item.id !== productId));
+    }
+
+    setProducts(prevProducts => prevProducts.map(p => p.id === productId ? {...p, quantity: p.quantity + 1} : p));
   };
   
+  const removeFromCart = (productId: string) => {
+    const itemInCart = cart.find(item => item.id === productId);
+    if (!itemInCart) return;
+
+    setCart((prevCart) => prevCart.filter((item) => item.id !== productId));
+    setProducts(prevProducts => prevProducts.map(p => p.id === productId ? {...p, quantity: p.quantity + itemInCart.cartQuantity} : p))
+  };
+
   const clearCart = () => {
+    // Return quantities to stock
+    setProducts(prevProducts => {
+        const newProducts = [...prevProducts];
+        cart.forEach(cartItem => {
+            const productIndex = newProducts.findIndex(p => p.id === cartItem.id);
+            if(productIndex !== -1) {
+                newProducts[productIndex].quantity += cartItem.cartQuantity;
+            }
+        });
+        return newProducts;
+    });
     setCart([]);
   }
 
@@ -63,12 +114,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
     });
   }
 
-  const cartCount = useMemo(() => cart.length, [cart]);
+  const cartCount = useMemo(() => cart.reduce((total, item) => total + item.cartQuantity, 0), [cart]);
 
-  const totalPrice = useMemo(() => cart.reduce((total, item) => total + item.price, 0), [cart]);
+  const totalPrice = useMemo(() => cart.reduce((total, item) => total + item.price * item.cartQuantity, 0), [cart]);
 
   return (
-    <CartContext.Provider value={{ cart, addToCart: handleAddToCart, removeFromCart, clearCart, cartCount, totalPrice, products, addProduct }}>
+    <CartContext.Provider value={{ cart, addToCart: handleAddToCart, decreaseCartQuantity, removeFromCart, clearCart, cartCount, totalPrice, products, addProduct, getProductById }}>
       {children}
     </CartContext.Provider>
   );
