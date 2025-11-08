@@ -1,18 +1,19 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
+import { useUser, useFirestore, useDoc, useMemoFirebase, addDocumentNonBlocking } from '@/firebase';
 import { useCart } from '@/context/CartContext';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { doc } from 'firebase/firestore';
-import type { UserProfile, OrderDetails } from '@/lib/types';
+import { doc, collection } from 'firebase/firestore';
+import type { UserProfile, OrderDetails, Order } from '@/lib/types';
 import { addDays } from 'date-fns';
 import { Skeleton } from '../ui/skeleton';
 import { ScrollArea } from '../ui/scroll-area';
+import { useToast } from '@/hooks/use-toast';
 
 interface CheckoutModalProps {
     isOpen: boolean;
@@ -21,9 +22,10 @@ interface CheckoutModalProps {
 }
 
 export function CheckoutModal({ isOpen, onOpenChange, onConfirmCheckout }: CheckoutModalProps) {
-    const { checkout, cart, totalPrice } = useCart();
+    const { checkout, cart, totalPrice, clearCart } = useCart();
     const { user } = useUser();
     const firestore = useFirestore();
+    const { toast } = useToast();
 
     const [addressOption, setAddressOption] = useState('default');
     const [customAddress, setCustomAddress] = useState('');
@@ -33,6 +35,8 @@ export function CheckoutModal({ isOpen, onOpenChange, onConfirmCheckout }: Check
         if (!user || user.isAnonymous) return null;
         return doc(firestore, 'users', user.uid);
     }, [firestore, user]);
+
+    const ordersCollection = useMemoFirebase(() => collection(firestore, 'orders'), [firestore]);
 
     const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userProfileRef);
 
@@ -45,16 +49,19 @@ export function CheckoutModal({ isOpen, onOpenChange, onConfirmCheckout }: Check
         }
     }, [isOpen]);
 
-    const handleConfirm = () => {
-        if (!userProfile) return;
+    const handleConfirm = async () => {
+        if (!userProfile || !user) return;
 
         const finalAddress = addressOption === 'default'
             ? `${userProfile.address.floor}, ${userProfile.address.house}, ${userProfile.address.area}, ${userProfile.address.landmark}, ${userProfile.address.city}, ${userProfile.address.state} - ${userProfile.address.pincode}`
             : customAddress;
 
         if (!finalAddress) {
-            // Add a toast here if you want
-            console.error("Address is required");
+            toast({
+                title: "Address Required",
+                description: "Please select or enter a delivery address.",
+                variant: "destructive"
+            })
             return;
         }
 
@@ -62,19 +69,45 @@ export function CheckoutModal({ isOpen, onOpenChange, onConfirmCheckout }: Check
         const deliveryDate = addDays(new Date(), randomDays);
         const orderId = Math.random().toString(36).substr(2, 8).toUpperCase();
 
-        const orderDetails: OrderDetails = {
+        const order: Order = {
             orderId,
-            expectedDelivery: deliveryDate,
+            buyerId: user.uid,
+            buyerName: userProfile.name,
+            buyerContact: userProfile.contact,
             deliveryAddress: finalAddress + (deliveryInstructions ? `\nInstructions: ${deliveryInstructions}`: ''),
-            userName: userProfile.name,
-            userContact: userProfile.contact,
             paymentMethod: 'Cash on Delivery',
             items: cart,
-            totalPrice: totalPrice,
+            totalPrice,
+            orderDate: new Date(),
+            expectedDelivery: deliveryDate,
+        }
+
+        const orderDetails: OrderDetails = {
+            orderId: order.orderId,
+            expectedDelivery: order.expectedDelivery,
+            deliveryAddress: order.deliveryAddress,
+            userName: order.buyerName,
+            userContact: order.buyerContact,
+            paymentMethod: order.paymentMethod,
+            items: order.items,
+            totalPrice: order.totalPrice,
         };
         
-        checkout(); // This handles Firestore quantity updates and clears the cart
-        onConfirmCheckout(orderDetails);
+        // This handles Firestore product quantity updates
+        const checkoutSuccess = await checkout(); 
+
+        if (checkoutSuccess) {
+            // Save order to 'orders' collection
+            await addDocumentNonBlocking(ordersCollection, order);
+            clearCart(); // Clear cart from local storage
+            onConfirmCheckout(orderDetails);
+        } else {
+             toast({
+                title: "Checkout Failed",
+                description: "Could not update product quantities. Please try again.",
+                variant: "destructive",
+            });
+        }
     };
 
     const isConfirmDisabled = (addressOption === 'custom' && !customAddress) || isProfileLoading;

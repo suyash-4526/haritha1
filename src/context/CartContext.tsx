@@ -15,7 +15,7 @@ interface CartContextType {
   decreaseCartQuantity: (productId: string) => void;
   removeFromCart: (productId: string) => void;
   clearCart: () => void;
-  checkout: () => void;
+  checkout: () => Promise<boolean>;
   cartCount: number;
   totalPrice: number;
   products: Product[];
@@ -88,7 +88,16 @@ export function CartProvider({ children }: { children: ReactNode }) {
           return prevCart;
         }
       } else {
-        return [...prevCart, { ...product, cartQuantity: 1 }];
+        if (product.quantity > 0) {
+            return [...prevCart, { ...product, cartQuantity: 1 }];
+        } else {
+            toast({
+                title: "Out of Stock",
+                description: `${product.name} is currently out of stock.`,
+                variant: "destructive",
+            });
+            return prevCart;
+        }
       }
     });
     
@@ -118,18 +127,25 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const clearCart = () => {
     setCart([]);
+    if (isClient) {
+        localStorage.removeItem('cart');
+    }
   }
 
-  const checkout = () => {
+  const checkout = async (): Promise<boolean> => {
     if (!firestore) {
         toast({ title: "Error", description: "Database not connected.", variant: "destructive" });
-        return;
+        return false;
     }
-    const batch = writeBatch(firestore);
 
+    const batch = writeBatch(firestore);
     let canCheckout = true;
-    cart.forEach(cartItem => {
-        const productData = products.find(p => p.id === cartItem.id);
+    
+    // Create a temporary, up-to-date view of products for validation
+    const currentProductState = productsFromDb || [];
+
+    for (const cartItem of cart) {
+        const productData = currentProductState.find(p => p.id === cartItem.id);
         if (!productData || productData.quantity < cartItem.cartQuantity) {
             toast({
                 title: `Not enough stock for ${cartItem.name}`,
@@ -137,37 +153,37 @@ export function CartProvider({ children }: { children: ReactNode }) {
                 variant: "destructive",
             });
             canCheckout = false;
+            break; // Exit the loop early
         }
-    });
+    }
 
-    if (!canCheckout) return;
+    if (!canCheckout) return false;
 
     cart.forEach(cartItem => {
         const productRef = doc(firestore, "products", cartItem.id);
-        const productData = products.find(p => p.id === cartItem.id);
+        const productData = currentProductState.find(p => p.id === cartItem.id);
         if (productData) {
             const newQuantity = productData.quantity - cartItem.cartQuantity;
             batch.update(productRef, { quantity: newQuantity });
         }
     });
 
-    batch.commit().then(() => {
-        setCart([]);
-        toast({
-            title: "Success!",
-            description: "Your order has been placed."
-        });
-    }).catch(err => {
+    try {
+        await batch.commit();
+        // The cart is cleared in the CheckoutModal after the order is saved.
+        return true;
+    } catch (err) {
         console.error("Checkout failed:", err);
         toast({
             title: "Checkout Failed",
-            description: "There was an error placing your order. Please try again.",
+            description: "There was an error updating product stock. Please try again.",
             variant: "destructive"
         });
-    });
+        return false;
+    }
   }
 
-  const addProduct = (productData: Omit<Product, 'id'>) => {
+  const addProduct = (productData: Omit<Product, 'id' | 'sellerId' | 'sellerEmail'>) => {
     if (!user || user.isAnonymous) {
         toast({
             title: "Authentication Error",

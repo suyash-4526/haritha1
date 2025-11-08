@@ -16,14 +16,10 @@ service cloud.firestore {
     // Allow anyone to read products.
     // Allow authenticated users to create products, and only the owner to update/delete.
     match /products/{productId} {
-      // Allow anyone to get a single product or list all products.
       allow get, list: if true;
-      
-      // A user can create a product if they are authenticated and the sellerId matches their user ID.
       allow create: if isSignedIn() && request.resource.data.sellerId == request.auth.uid;
-      
-      // Only the seller can update or delete their own product.
-      allow update, delete: if isSignedIn() && resource.data.sellerId == request.auth.uid;
+      allow update: if isSignedIn() && resource.data.sellerId == request.auth.uid;
+      allow delete: if false; // Soft-delete or archive instead of hard delete
     }
 
     // Users collection
@@ -34,6 +30,15 @@ service cloud.firestore {
       allow get: if isSignedIn() && isOwner(userId);
       allow create: if isSignedIn() && isOwner(userId);
       allow update, delete: if false; // Once created, profile cannot be changed.
+    }
+
+    // Orders collection
+    // Allow users to create orders.
+    // Allow users to read their own orders.
+    // Sellers can't read all orders, only ones with their products (future enhancement).
+    match /orders/{orderId} {
+        allow create: if isSignedIn() && request.resource.data.buyerId == request.auth.uid;
+        allow get, list: if isSignedIn() && request.auth.uid == resource.data.buyerId;
     }
   }
 }

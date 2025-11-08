@@ -120,6 +120,57 @@
         "contact",
         "address"
       ]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Represents a customer's order.",
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "type": "string",
+          "description": "Unique identifier for the order."
+        },
+        "buyerId": {
+          "type": "string",
+          "description": "The UID of the user who placed the order."
+        },
+        "buyerName": {
+          "type": "string"
+        },
+        "buyerContact": {
+          "type": "string"
+        },
+        "deliveryAddress": {
+          "type": "string"
+        },
+        "paymentMethod": {
+          "type": "string"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/entities/Product"
+          }
+        },
+        "totalPrice": {
+          "type": "number"
+        },
+        "orderDate": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "expectedDelivery": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "orderId",
+        "buyerId",
+        "items",
+        "totalPrice",
+        "orderDate"
+      ]
     }
   },
   "auth": {
@@ -147,6 +198,16 @@
             "$ref": "#/entities/UserProfile"
           },
           "description": "Stores user profile data, keyed by the user's auth UID."
+        }
+      },
+      {
+        "path": "/orders/{orderId}",
+        "definition": {
+          "entityName": "Order",
+          "schema": {
+            "$ref": "#/entities/Order"
+          },
+          "description": "Stores all customer orders."
         }
       }
     ]

@@ -6,9 +6,8 @@ export interface Product {
   type: 'organic' | 'inorganic';
   imageUrl: string;
   quantity: number;
-  // The following are not used in the UI but are good for backend rules
-  sellerId?: string;
-  sellerEmail?: string;
+  sellerId: string;
+  sellerEmail: string;
 }
 
 export type CartItem = Product & {
@@ -16,15 +15,23 @@ export type CartItem = Product & {
 };
 
 export interface Order {
-  id: string;
+  id?: string;
+  orderId: string;
+  buyerId: string;
+  buyerName: string;
+  buyerContact: string;
+  deliveryAddress: string;
+  paymentMethod: string;
   items: CartItem[];
   totalPrice: number;
   orderDate: Date;
+  expectedDelivery: Date;
 }
+
 
 export interface UserProfile {
   id: string;
-  name: string;
+  name:string;
   contact: string;
   address: {
     floor: string;
