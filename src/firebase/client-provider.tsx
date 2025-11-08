@@ -15,6 +15,8 @@ export function FirebaseClientProvider({ children }: { children: ReactNode }) {
   }, []);
 
   if (!instances.app) {
+    // This can happen during server-side rendering or if initialization is slow.
+    // The AuthProvider will show a loading state.
     return null; 
   }
 
