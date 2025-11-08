@@ -1,32 +1,28 @@
 
 'use client';
 
-import { initializeApp, getApp, type FirebaseApp } from 'firebase/app';
-import { getAuth, type Auth, connectAuthEmulator } from 'firebase/auth';
-import { getFirestore, type Firestore, connectFirestoreEmulator } from 'firebase/firestore';
+import { initializeApp, getApp, getApps, type FirebaseApp } from 'firebase/app';
+import { getAuth, type Auth } from 'firebase/auth';
+import { getFirestore, type Firestore } from 'firebase/firestore';
 import { firebaseConfig, initialAuthToken, appId as firebaseAppId } from '@/firebase/config';
 
 let app: FirebaseApp;
 let auth: Auth;
 let db: Firestore;
 
-function initializeFirebase() {
-  const isInitialized = !!app;
-
-  if (!isInitialized) {
-    try {
-      app = getApp('haritha-hub');
-    } catch (e) {
-      app = initializeApp(firebaseConfig, 'haritha-hub');
-    }
-
-    auth = getAuth(app);
-    db = getFirestore(app);
-  }
-
-  return { app, auth, db, appId: firebaseAppId, isInitialized };
+// Check if Firebase has already been initialized
+if (!getApps().length) {
+  app = initializeApp(firebaseConfig, 'haritha-hub');
+} else {
+  app = getApp('haritha-hub');
 }
 
-export const { app: firebaseApp, auth: firebaseAuth, db: firestoreDb, appId } = initializeFirebase();
+auth = getAuth(app);
+db = getFirestore(app);
+
+export const firebaseApp = app;
+export const firebaseAuth = auth;
+export const firestoreDb = db;
+export const appId = firebaseAppId;
 
 export const getInitialAuthToken = (): string | null => initialAuthToken;
