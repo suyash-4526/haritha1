@@ -24,7 +24,10 @@
         },
         "type": {
           "type": "string",
-          "enum": ["organic", "inorganic"],
+          "enum": [
+            "organic",
+            "inorganic"
+          ],
           "description": "Type of the product (organic or inorganic)."
         },
         "imageUrl": {
@@ -57,7 +60,7 @@
   },
   "auth": {
     "providers": [
-      "anonymous"
+      "email"
     ]
   },
   "firestore": {

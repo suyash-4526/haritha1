@@ -3,9 +3,11 @@
 import { createContext, useContext, useState, type ReactNode, useMemo, useEffect } from 'react';
 import type { CartItem, Product } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
-import { useCollection, useAuth, useFirestore, useMemoFirebase } from '@/firebase';
+import { useCollection, useUser, useFirestore, useMemoFirebase } from '@/firebase';
 import { collection, doc, writeBatch } from 'firebase/firestore';
-import { addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { useRouter } from 'next/navigation';
+
 
 interface CartContextType {
   cart: CartItem[];
@@ -29,7 +31,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const { toast } = useToast();
   const [isClient, setIsClient] = useState(false);
   const firestore = useFirestore();
-  const { user } = useAuth();
+  const { user } = useUser();
+  const router = useRouter();
 
   const productsCollection = useMemoFirebase(() => collection(firestore, 'products'), [firestore]);
   const { data: productsFromDb, isLoading: isLoadingProducts } = useCollection<Product>(productsCollection);
@@ -65,31 +68,25 @@ export function CartProvider({ children }: { children: ReactNode }) {
   };
 
   const handleAddToCart = (product: Product) => {
-    const productInCart = cart.find((item) => item.id === product.id);
-    const productInStock = products.find(p => p.id === product.id);
-
-    if (!productInStock) return;
-
-    const availableStock = productInStock.quantity;
-    const cartQuantity = productInCart ? productInCart.cartQuantity : 0;
-
-    if (cartQuantity >= availableStock) {
-        toast({
-            title: "Out of Stock",
-            description: `No more ${product.name} available.`,
-            variant: "destructive",
-        });
-        return;
-    }
-
     setCart(prevCart => {
       const existingItem = prevCart.find(item => item.id === product.id);
       if (existingItem) {
-        return prevCart.map(item =>
-          item.id === product.id
-            ? { ...item, cartQuantity: item.cartQuantity + 1 }
-            : item
-        );
+        // Check against available stock
+        const productInStock = products.find(p => p.id === product.id);
+        if (productInStock && existingItem.cartQuantity < productInStock.quantity) {
+          return prevCart.map(item =>
+            item.id === product.id
+              ? { ...item, cartQuantity: item.cartQuantity + 1 }
+              : item
+          );
+        } else {
+           toast({
+            title: "Out of Stock",
+            description: `No more ${product.name} available.`,
+            variant: "destructive",
+          });
+          return prevCart;
+        }
       } else {
         return [...prevCart, { ...product, cartQuantity: 1 }];
       }
@@ -124,7 +121,26 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }
 
   const checkout = () => {
+    if (!firestore) {
+        toast({ title: "Error", description: "Database not connected.", variant: "destructive" });
+        return;
+    }
     const batch = writeBatch(firestore);
+
+    let canCheckout = true;
+    cart.forEach(cartItem => {
+        const productData = products.find(p => p.id === cartItem.id);
+        if (!productData || productData.quantity < cartItem.cartQuantity) {
+            toast({
+                title: `Not enough stock for ${cartItem.name}`,
+                description: `Only ${productData?.quantity || 0} left in stock. Please update your cart.`,
+                variant: "destructive",
+            });
+            canCheckout = false;
+        }
+    });
+
+    if (!canCheckout) return;
 
     cart.forEach(cartItem => {
         const productRef = doc(firestore, "products", cartItem.id);
@@ -152,10 +168,19 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }
 
   const addProduct = (productData: Omit<Product, 'id'>) => {
-    if (!user) {
+    if (!user || user.isAnonymous) {
         toast({
             title: "Authentication Error",
             description: "You must be signed in to sell a product.",
+            variant: "destructive",
+        });
+        router.push('/login');
+        return;
+    }
+    if (!productsCollection){
+       toast({
+            title: "Error",
+            description: "Database not connected.",
             variant: "destructive",
         });
         return;
