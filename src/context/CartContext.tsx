@@ -20,22 +20,24 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const { toast } = useToast();
 
   const addToCart = (product: Product) => {
-    setCart((prevCart) => {
-      const existingItem = prevCart.find((item) => item.id === product.id);
-      if (existingItem) {
+    const existingItem = cart.find((item) => item.id === product.id);
+    if (existingItem) {
         toast({
             title: "Already in Cart",
             description: `${product.name} is already in your cart.`,
             variant: "default",
         })
-        return prevCart;
-      }
-      toast({
-        title: "Added to Cart",
-        description: `${product.name} has been added to your cart.`,
-      })
+        return;
+    }
+
+    setCart((prevCart) => {
       return [...prevCart, { ...product, quantity: 1 }];
     });
+    
+    toast({
+      title: "Added to Cart",
+      description: `${product.name} has been added to your cart.`,
+    })
   };
 
   const removeFromCart = (productId: string) => {
