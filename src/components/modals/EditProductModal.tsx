@@ -22,7 +22,6 @@ export function EditProductModal({ isOpen, onOpenChange, product }: EditProductM
     const [price, setPrice] = useState('');
     const [quantity, setQuantity] = useState('');
     const [imageUrl, setImageUrl] = useState('');
-    const [sellerEmail, setSellerEmail] = useState('');
     const { updateProduct } = useCart();
     const { toast } = useToast();
     const [isLoading, setIsLoading] = useState(false);
@@ -34,7 +33,6 @@ export function EditProductModal({ isOpen, onOpenChange, product }: EditProductM
             setPrice(String(product.price));
             setQuantity(String(product.quantity));
             setImageUrl(product.imageUrl);
-            setSellerEmail(product.sellerEmail || '');
         }
     }, [product]);
 
@@ -56,14 +54,12 @@ export function EditProductModal({ isOpen, onOpenChange, product }: EditProductM
             price: parseInt(price, 10),
             quantity: parseInt(quantity, 10),
             imageUrl,
-            sellerEmail,
         };
         
         try {
             await updateProduct(updatedProductData);
             onOpenChange(false);
         } catch (error) {
-            console.error("Failed to update product", error);
              toast({
                 title: "Error",
                 description: "Failed to update product. Please try again.",
@@ -103,10 +99,6 @@ export function EditProductModal({ isOpen, onOpenChange, product }: EditProductM
                     <div className="space-y-2">
                         <Label htmlFor="edit-imageUrl">Image URL</Label>
                         <Input id="edit-imageUrl" value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} disabled={isLoading} />
-                    </div>
-                     <div className="space-y-2">
-                        <Label htmlFor="edit-sellerEmail">Sold By (Email)</Label>
-                        <Input id="edit-sellerEmail" type="email" value={sellerEmail} onChange={(e) => setSellerEmail(e.target.value)} disabled={isLoading} />
                     </div>
                 </div>
                 <DialogFooter>

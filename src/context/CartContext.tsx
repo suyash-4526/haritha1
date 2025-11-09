@@ -5,7 +5,7 @@ import type { CartItem, Product } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { useUser, useFirestore, useCollection, useMemoFirebase, addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
 import { useRouter } from 'next/navigation';
-import { collection, writeBatch, doc } from 'firebase/firestore';
+import { collection, writeBatch, doc, runTransaction } from 'firebase/firestore';
 
 
 interface CartContextType {
@@ -142,37 +142,31 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const checkout = async (): Promise<boolean> => {
     if (!firestore) return false;
 
-    const batch = writeBatch(firestore);
-    let canCheckout = true;
-    
-    const currentProductState = products || [];
-
-    for (const cartItem of cart) {
-        const productInStock = currentProductState.find(p => p.id === cartItem.id);
-        if (!productInStock || productInStock.quantity < cartItem.cartQuantity) {
-            toast({
-                title: `Not enough stock for ${cartItem.name}`,
-                description: `Only ${productInStock?.quantity || 0} left in stock. Please update your cart.`,
-                variant: "destructive",
-            });
-            canCheckout = false;
-            break; 
-        }
-        const productRef = doc(firestore, "products", cartItem.id);
-        const newQuantity = productInStock.quantity - cartItem.cartQuantity;
-        batch.update(productRef, { quantity: newQuantity });
-    }
-
-    if (!canCheckout) return false;
-
     try {
-        await batch.commit();
+        await runTransaction(firestore, async (transaction) => {
+            for (const cartItem of cart) {
+                const productRef = doc(firestore, "products", cartItem.id);
+                const productDoc = await transaction.get(productRef);
+
+                if (!productDoc.exists()) {
+                    throw new Error(`Product ${cartItem.name} not found.`);
+                }
+
+                const currentQuantity = productDoc.data().quantity;
+                if (currentQuantity < cartItem.cartQuantity) {
+                    throw new Error(`Not enough stock for ${cartItem.name}. Only ${currentQuantity} left.`);
+                }
+
+                const newQuantity = currentQuantity - cartItem.cartQuantity;
+                transaction.update(productRef, { quantity: newQuantity });
+            }
+        });
         return true;
-    } catch (err) {
+    } catch (err: any) {
         console.error("Checkout failed:", err);
         toast({
             title: "Checkout Failed",
-            description: "There was an error updating product stock. Please try again.",
+            description: err.message || "There was an error updating product stock. Please try again.",
             variant: "destructive"
         });
         return false;
@@ -199,7 +193,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       sellerEmail: user.email || 'anonymous',
     };
     
-    await addDocumentNonBlocking(productsCollectionRef, newProduct);
+    addDocumentNonBlocking(productsCollectionRef, newProduct);
 
     toast({
         title: "Product Listed!",
@@ -211,7 +205,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     if (!firestore) throw new Error("Firestore not initialized");
 
     const productRef = doc(firestore, 'products', updatedProduct.id);
-    await updateDocumentNonBlocking(productRef, updatedProduct);
+    updateDocumentNonBlocking(productRef, { ...updatedProduct });
     
     toast({
       title: "Product Updated",

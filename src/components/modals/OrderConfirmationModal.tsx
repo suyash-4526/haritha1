@@ -35,7 +35,7 @@ export function OrderConfirmationModal({ isOpen, onOpenChange, orderDetails }: O
                     <div className="space-y-4 py-4 text-sm">
                         <div className='p-3 bg-muted rounded-md'>
                             <p><span className='font-semibold'>Order ID:</span> {orderDetails.orderId}</p>
-                            <p><span className='font-semibold'>Expected Delivery:</span> {format(orderDetails.expectedDelivery, 'PPP')}</p>
+                            <p><span className='font-semibold'>Expected Delivery:</span> {format(new Date(orderDetails.expectedDelivery), 'PPP')}</p>
                         </div>
 
                         <div className="space-y-2">

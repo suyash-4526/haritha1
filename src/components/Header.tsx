@@ -4,8 +4,7 @@ import Link from 'next/link';
 import { useCart } from '@/context/CartContext';
 import { Button } from '@/components/ui/button';
 import { ShoppingCart, LogOut, User as UserIcon } from 'lucide-react';
-import { useUser, useAuth } from '@/firebase';
-import { signOut } from 'firebase/auth';
+import { useUser, useAuth, initiateSignOut } from '@/firebase';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -23,17 +22,11 @@ interface HeaderProps {
 
 export function Header({ setCartModalOpen }: HeaderProps) {
   const { cartCount, isClient } = useCart();
-  const { user, isUserLoading } = useUser();
+  const { user, isLoading: isUserLoading } = useUser();
   const auth = useAuth();
 
-  const handleLogout = async () => {
-    try {
-      if(auth) {
-        await signOut(auth);
-      }
-    } catch (error) {
-      console.error("Error signing out: ", error);
-    }
+  const handleLogout = () => {
+    initiateSignOut(auth);
   }
   
   const getInitials = (email: string | null | undefined) => {

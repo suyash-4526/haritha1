@@ -11,7 +11,7 @@ import { Leaf, FlaskConical, Pencil } from 'lucide-react';
 import { Button } from './ui/button';
 import { EditProductModal } from './modals/EditProductModal';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
-import { collection, query, where } from 'firebase/firestore';
+import { collection, query, where, orderBy } from 'firebase/firestore';
 
 interface SellHistoryProps {
     userId: string;
@@ -23,7 +23,11 @@ export function SellHistory({ userId }: SellHistoryProps) {
 
     const listingsQuery = useMemoFirebase(() => {
         if (!firestore || !userId) return null;
-        return query(collection(firestore, 'products'), where('sellerId', '==', userId));
+        return query(
+            collection(firestore, 'products'), 
+            where('sellerId', '==', userId),
+            orderBy('name')
+        );
     }, [firestore, userId]);
     
     const { data: listings, isLoading } = useCollection<Product>(listingsQuery);

@@ -8,9 +8,9 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { doc, collection } from 'firebase/firestore';
+import { doc, collection, serverTimestamp } from 'firebase/firestore';
 import type { UserProfile, OrderDetails, Order } from '@/lib/types';
-import { addDays, serverTimestamp } from 'date-fns';
+import { addDays } from 'date-fns';
 import { Skeleton } from '../ui/skeleton';
 import { ScrollArea } from '../ui/scroll-area';
 import { useToast } from '@/hooks/use-toast';
@@ -66,41 +66,42 @@ export function CheckoutModal({ isOpen, onOpenChange, onConfirmCheckout }: Check
             setIsPlacingOrder(false);
             return;
         }
-
-        const randomDays = Math.floor(Math.random() * 5) + 1;
-        const deliveryDate = addDays(new Date(), randomDays);
-        const orderId = Math.random().toString(36).substr(2, 8).toUpperCase();
-
-        const order: Omit<Order, 'id'> = {
-            orderId,
-            buyerId: user.uid,
-            buyerName: userProfile.name,
-            buyerContact: userProfile.contact,
-            deliveryAddress: finalAddress + (deliveryInstructions ? `\nInstructions: ${deliveryInstructions}`: ''),
-            paymentMethod: 'Cash on Delivery',
-            items: cart,
-            totalPrice,
-            orderDate: new Date(),
-            expectedDelivery: deliveryDate,
-        }
-
-        // This handles Firestore product quantity updates
+        
+        // This handles Firestore product quantity updates via a transaction
         const checkoutSuccess = await checkout(); 
 
         if (checkoutSuccess) {
+            const randomDays = Math.floor(Math.random() * 5) + 1;
+            const deliveryDate = addDays(new Date(), randomDays);
+            const orderId = Math.random().toString(36).substr(2, 8).toUpperCase();
+
+            const order: Omit<Order, 'id'> = {
+                orderId,
+                buyerId: user.uid,
+                buyerName: userProfile.name,
+                buyerContact: userProfile.contact,
+                deliveryAddress: finalAddress + (deliveryInstructions ? `\nInstructions: ${deliveryInstructions}`: ''),
+                paymentMethod: 'Cash on Delivery',
+                items: cart,
+                totalPrice,
+                orderDate: serverTimestamp(),
+                expectedDelivery: deliveryDate,
+            }
+            
             // Save order to Firestore
             const ordersCollection = collection(firestore, 'orders');
             addDocumentNonBlocking(ordersCollection, order);
             
+            const clientOrderDetails = {
+                ...order,
+                userName: userProfile.name,
+                userContact: userProfile.contact,
+            } as OrderDetails;
+
             clearCart(); 
-            onConfirmCheckout(order as OrderDetails);
-        } else {
-             toast({
-                title: "Checkout Failed",
-                description: "Could not update product quantities. Please try again.",
-                variant: "destructive",
-            });
+            onConfirmCheckout(clientOrderDetails);
         }
+        // If checkout fails, the checkout function already shows a toast.
         setIsPlacingOrder(false);
     };
 

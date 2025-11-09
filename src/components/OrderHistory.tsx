@@ -72,7 +72,9 @@ export function OrderHistory({ userId }: OrderHistoryProps) {
                                 <div className="flex justify-between w-full pr-4">
                                     <div>
                                         <p className="font-semibold">Order ID: {order.orderId}</p>
-                                        <p className="text-sm text-muted-foreground">Placed on: {format(new Date(order.orderDate), 'PPP')}</p>
+                                        <p className="text-sm text-muted-foreground">
+                                            {order.orderDate?.seconds ? format(new Date(order.orderDate.seconds * 1000), 'PPP') : 'Date not available'}
+                                        </p>
                                     </div>
                                     <div className="text-right">
                                         <p className="font-semibold">{new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(order.totalPrice)}</p>

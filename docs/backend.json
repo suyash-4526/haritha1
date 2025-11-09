@@ -1,15 +1,10 @@
 {
   "entities": {
     "Product": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Product",
       "type": "object",
       "description": "Represents a product listed on the Haritha Hub marketplace.",
       "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the product."
-        },
         "name": {
           "type": "string",
           "description": "Name of the product."
@@ -24,53 +19,73 @@
         },
         "type": {
           "type": "string",
-          "description": "Type of the product (organic or inorganic)."
+          "description": "Type of the product (organic or inorganic).",
+          "enum": ["organic", "inorganic"]
         },
         "imageUrl": {
           "type": "string",
           "description": "URL of the product image.",
           "format": "uri"
         },
+        "quantity": {
+            "type": "number",
+            "description": "Available stock of the product."
+        },
         "sellerId": {
           "type": "string",
-          "description": "Reference to User. (Relationship: User 1:N Product) Unique identifier of the seller."
+          "description": "Unique identifier of the seller (user)."
         },
         "sellerEmail": {
           "type": "string",
-          "description": "Email address of the seller.",
+          "description": "Email address of the seller for display purposes.",
           "format": "email"
         }
       },
       "required": [
-        "id",
         "name",
         "description",
         "price",
         "type",
         "imageUrl",
+        "quantity",
         "sellerId",
         "sellerEmail"
       ]
     },
     "Order": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Order",
       "type": "object",
       "description": "Represents an order placed by a user.",
       "properties": {
-        "id": {
+         "orderId": {
           "type": "string",
-          "description": "Unique identifier for the order."
+          "description": "A unique, human-readable identifier for the order."
         },
-        "userId": {
+        "buyerId": {
           "type": "string",
-          "description": "Reference to User. (Relationship: User 1:N Order) Unique identifier of the user who placed the order."
+          "description": "The UID of the user who placed the order."
+        },
+        "buyerName": {
+            "type": "string",
+            "description": "Name of the buyer at the time of order."
+        },
+        "buyerContact": {
+            "type": "string",
+            "description": "Contact number of the buyer."
+        },
+        "deliveryAddress": {
+            "type": "string",
+            "description": "Full delivery address for the order."
+        },
+        "paymentMethod": {
+            "type": "string",
+            "description": "Payment method used for the order."
         },
         "items": {
           "type": "array",
           "description": "List of items included in the order.",
           "items": {
-            "type": "string"
+            "type": "object"
           }
         },
         "totalPrice": {
@@ -79,38 +94,56 @@
         },
         "orderDate": {
           "type": "string",
-          "description": "Date and time when the order was placed.",
+          "description": "Timestamp of when the order was placed.",
           "format": "date-time"
+        },
+        "expectedDelivery": {
+            "type": "string",
+            "description": "Estimated delivery date for the order.",
+            "format": "date-time"
         }
       },
       "required": [
-        "id",
-        "userId",
+        "orderId",
+        "buyerId",
+        "buyerName",
+        "buyerContact",
+        "deliveryAddress",
+        "paymentMethod",
         "items",
         "totalPrice",
-        "orderDate"
+        "orderDate",
+        "expectedDelivery"
       ]
     },
-    "User": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "User",
+    "UserProfile": {
+      "title": "User Profile",
       "type": "object",
-      "description": "Represents a user of the Haritha Hub marketplace.",
+      "description": "Represents a user's profile information.",
       "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the user."
+        "name": {
+            "type": "string",
+            "description": "Full name of the user."
         },
-        "email": {
-          "type": "string",
-          "description": "Email address of the user.",
-          "format": "email"
+        "contact": {
+            "type": "string",
+            "description": "Contact phone number of the user."
+        },
+        "address": {
+            "type": "object",
+            "properties": {
+                "floor": {"type": "string"},
+                "house": {"type": "string"},
+                "area": {"type": "string"},
+                "city": {"type": "string"},
+                "landmark": {"type": "string"},
+                "state": {"type": "string"},
+                "pincode": {"type": "string"}
+            },
+            "required": ["floor", "house", "area", "city", "landmark", "state", "pincode"]
         }
       },
-      "required": [
-        "id",
-        "email"
-      ]
+      "required": ["name", "contact", "address"]
     }
   },
   "auth": {
@@ -120,52 +153,17 @@
     ]
   },
   "firestore": {
-    "structure": [
-      {
-        "path": "/artifacts/{appId}/public/data/products/{productId}",
-        "definition": {
-          "entityName": "Product",
-          "schema": {
-            "$ref": "#/backend/entities/Product"
-          },
-          "description": "Represents a product listed on the Haritha Hub marketplace. Includes denormalized 'sellerEmail' for authorization independence and display purposes.",
-          "params": [
-            {
-              "name": "appId",
-              "description": "The unique identifier of the application artifact."
-            },
-            {
-              "name": "productId",
-              "description": "The unique identifier of the product."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/artifacts/{appId}/users/{userId}/orders/{orderId}",
-        "definition": {
-          "entityName": "Order",
-          "schema": {
-            "$ref": "#/backend/entities/Order"
-          },
-          "description": "Represents an order placed by a user. Only accessible by the user who placed the order.",
-          "params": [
-            {
-              "name": "appId",
-              "description": "The unique identifier of the application artifact."
-            },
-            {
-              "name": "userId",
-              "description": "The unique identifier of the user who placed the order.  Matches request.auth.uid."
-            },
-            {
-              "name": "orderId",
-              "description": "The unique identifier of the order."
-            }
-          ]
-        }
-      }
-    ],
-    "reasoning": "The Firestore structure is designed to securely manage products and orders for the Haritha Hub application. It follows the principle of Authorization Independence by denormalizing the seller's email in the `products` collection. Products are stored in a public collection `artifacts/{appId}/public/data/products` allowing for easy listing and filtering. Orders are stored in user-specific private collections `/artifacts/{appId}/users/{userId}/orders`, ensuring only the user has access to their own orders. This structure supports QAPs by segregating data with different access requirements into separate collections. Product listings are publicly accessible and filterable, while order data is private and user-specific. This segregation simplifies security rules, making them easier to debug and maintain. The sellerEmail denormalization in products makes it easy to display the seller's information without requiring a `get()` call in security rules, enabling atomic creation."
+    "/products/{productId}": {
+      "schema": { "$ref": "#/backend/entities/Product" },
+      "description": "Collection of all products available in the marketplace. Publicly readable, but writable only by the owner."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/backend/entities/UserProfile" },
+      "description": "Stores profile information for each user. Writable once, then only readable by the owner."
+    },
+    "/orders/{orderId}": {
+        "schema": { "$ref": "#/backend/entities/Order" },
+        "description": "Collection of all orders. Listable and readable only by the buyer."
+    }
   }
 }

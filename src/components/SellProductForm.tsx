@@ -47,12 +47,8 @@ export function SellProductForm() {
 
         router.push('/');
     } catch (error) {
+        // The addProduct function already handles user auth errors and toasts
         console.error("Failed to add product", error);
-        toast({
-            title: "Error",
-            description: "Failed to list the product. Please try again.",
-            variant: "destructive"
-        })
     } finally {
         setIsLoading(false);
     }
