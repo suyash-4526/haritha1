@@ -12,12 +12,12 @@ export default function AboutPage() {
     const [isCartModalOpen, setCartModalOpen] = useState(false);
 
     const teamMembers = [
-        { name: 'Vedant Dhiraj Karande', email: 'vedantkarande2314@gmail.com', phone: '+91 93257 98357' },
-        { name: 'Manish Anil Nair', email: 'nairmanish108@gmail.com', phone: '+91 92840 68510' },
-        { name: 'Daivik Bhaskar Pawar', email: 'daivikbhaskarpawara@gmail.com', phone: '+91 91563 04681' },
+        { name: 'Vedant Dhiraj Karande', email: 'vedantkarande2314@gmail.com', phone: '+919325798357' },
+        { name: 'Manish Anil Nair', email: 'nairmanish108@gmail.com', phone: '+919284068510' },
+        { name: 'Daivik Bhaskar Pawar', email: 'daivikbhaskarpawara@gmail.com', phone: '+919156304681' },
     ];
 
-    const teamGuide = { name: 'Prof. Shital Gajbhiye', phone: '+91 80975 75544' };
+    const teamGuide = { name: 'Prof. Shital Gajbhiye', phone: '+918097575544' };
 
     return (
         <div className="flex min-h-screen flex-col">
@@ -64,15 +64,15 @@ export default function AboutPage() {
                                             <CardHeader>
                                                 <CardTitle className="text-lg">{member.name}</CardTitle>
                                             </CardHeader>
-                                            <CardContent className="space-y-2 text-sm">
-                                                <div className="flex items-center gap-2">
-                                                    <Mail className="h-4 w-4 text-muted-foreground" />
-                                                    <a href={`mailto:${member.email}`} className="hover:underline break-all">{member.email}</a>
-                                                </div>
-                                                <div className="flex items-center gap-2">
-                                                    <Phone className="h-4 w-4 text-muted-foreground" />
-                                                    <span>{member.phone}</span>
-                                                </div>
+                                            <CardContent className="flex items-center gap-4 text-sm">
+                                                <a href={`mailto:${member.email}`} className="text-muted-foreground hover:text-primary transition-colors">
+                                                    <Mail className="h-5 w-5" />
+                                                    <span className="sr-only">Email</span>
+                                                </a>
+                                                <a href={`tel:${member.phone}`} className="text-muted-foreground hover:text-primary transition-colors">
+                                                    <Phone className="h-5 w-5" />
+                                                     <span className="sr-only">Phone</span>
+                                                </a>
                                             </CardContent>
                                         </Card>
                                     ))}
@@ -86,11 +86,11 @@ export default function AboutPage() {
                                         <CardHeader>
                                             <CardTitle className="text-lg">{teamGuide.name}</CardTitle>
                                         </CardHeader>
-                                        <CardContent className="space-y-2 text-sm">
-                                            <div className="flex items-center gap-2">
-                                                <Phone className="h-4 w-4 text-muted-foreground" />
-                                                <span>{teamGuide.phone}</span>
-                                            </div>
+                                        <CardContent className="flex items-center gap-4 text-sm">
+                                             <a href={`tel:${teamGuide.phone}`} className="text-muted-foreground hover:text-primary transition-colors">
+                                                <Phone className="h-5 w-5" />
+                                                <span className="sr-only">Phone</span>
+                                            </a>
                                         </CardContent>
                                     </Card>
                                 </div>
