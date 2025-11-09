@@ -50,6 +50,8 @@ export function Header({ setCartModalOpen }: HeaderProps) {
         <nav className="ml-10 hidden md:flex items-center space-x-6 text-sm font-medium">
           <Link href="/" className="transition-colors hover:text-primary">Home</Link>
           <Link href="/sell" className="transition-colors hover:text-primary">Sell Product</Link>
+          <Link href="#" className="transition-colors hover:text-primary">About</Link>
+          <Link href="#" className="transition-colors hover:text-primary">Awareness Hub</Link>
         </nav>
         <div className="ml-auto flex items-center space-x-4">
           <Button variant="ghost" size="icon" onClick={() => setCartModalOpen(true)} className="relative">
