@@ -8,8 +8,9 @@ import { Skeleton } from './ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import Image from 'next/image';
 import { Badge } from './ui/badge';
-import { Leaf, FlaskConical } from 'lucide-react';
-import { useUser } from '@/firebase';
+import { Leaf, FlaskConical, Pencil } from 'lucide-react';
+import { Button } from './ui/button';
+import { EditProductModal } from './modals/EditProductModal';
 
 interface SellHistoryProps {
     userId: string;
@@ -18,14 +19,14 @@ interface SellHistoryProps {
 export function SellHistory({ userId }: SellHistoryProps) {
     const [listings, setListings] = useState<Product[]>([]);
     const [isLoading, setIsLoading] = useState(true);
-    const { user } = useUser();
+    const [editingProduct, setEditingProduct] = useState<Product | null>(null);
 
     useEffect(() => {
         if (userId) {
             setIsLoading(true);
             const allProducts: Product[] = JSON.parse(localStorage.getItem('products') || '[]');
             const userListings = allProducts.filter(product => product.sellerId === userId);
-            // Simulate loading
+            
             setTimeout(() => {
                 setListings(userListings);
                 setIsLoading(false);
@@ -34,6 +35,18 @@ export function SellHistory({ userId }: SellHistoryProps) {
             setIsLoading(false);
         }
     }, [userId]);
+
+    // This effect listens for changes in local storage from other tabs/windows
+    useEffect(() => {
+        const handleStorageChange = () => {
+            const allProducts: Product[] = JSON.parse(localStorage.getItem('products') || '[]');
+            const userListings = allProducts.filter(product => product.sellerId === userId);
+            setListings(userListings);
+        };
+        
+        window.addEventListener('storage', handleStorageChange);
+        return () => window.removeEventListener('storage', handleStorageChange);
+    }, [userId])
 
 
     if (isLoading) {
@@ -67,44 +80,61 @@ export function SellHistory({ userId }: SellHistoryProps) {
     }
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle>Your Listings</CardTitle>
-                <CardDescription>A record of all the products you have listed for sale.</CardDescription>
-            </CardHeader>
-            <CardContent>
-                <Table>
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead className="w-[80px]">Image</TableHead>
-                            <TableHead>Name</TableHead>
-                            <TableHead>Type</TableHead>
-                            <TableHead>Price</TableHead>
-                            <TableHead className="text-right">Quantity Left</TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {listings.map(product => (
-                            <TableRow key={product.id}>
-                                <TableCell>
-                                    <div className="relative h-12 w-12 rounded-md overflow-hidden bg-muted flex-shrink-0">
-                                        <Image src={product.imageUrl} alt={product.name} fill className="object-cover" />
-                                    </div>
-                                </TableCell>
-                                <TableCell className="font-medium">{product.name}</TableCell>
-                                <TableCell>
-                                     <Badge variant={product.type === 'organic' ? 'default' : 'secondary'} className={`capitalize ${product.type === 'inorganic' && 'bg-accent text-accent-foreground'}`}>
-                                        {product.type === 'organic' ? <Leaf className="mr-1 h-3 w-3" /> : <FlaskConical className="mr-1 h-3 w-3" />}
-                                        {product.type}
-                                    </Badge>
-                                </TableCell>
-                                <TableCell>{new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(product.price)}</TableCell>
-                                <TableCell className="text-right">{product.quantity}</TableCell>
+        <>
+            <Card>
+                <CardHeader>
+                    <CardTitle>Your Listings</CardTitle>
+                    <CardDescription>A record of all the products you have listed for sale.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead className="w-[80px] hidden sm:table-cell">Image</TableHead>
+                                <TableHead>Name</TableHead>
+                                <TableHead>Price</TableHead>
+                                <TableHead>Qty</TableHead>
+                                <TableHead className="text-right">Actions</TableHead>
                             </TableRow>
-                        ))}
-                    </TableBody>
-                </Table>
-            </CardContent>
-        </Card>
+                        </TableHeader>
+                        <TableBody>
+                            {listings.map(product => (
+                                <TableRow key={product.id}>
+                                    <TableCell className="hidden sm:table-cell">
+                                        <div className="relative h-12 w-12 rounded-md overflow-hidden bg-muted flex-shrink-0">
+                                            <Image src={product.imageUrl} alt={product.name} fill className="object-cover" />
+                                        </div>
+                                    </TableCell>
+                                    <TableCell className="font-medium">
+                                        <p>{product.name}</p>
+                                        <Badge variant={product.type === 'organic' ? 'default' : 'secondary'} className={`capitalize mt-1 sm:hidden ${product.type === 'inorganic' && 'bg-accent text-accent-foreground'}`}>
+                                            {product.type === 'organic' ? <Leaf className="mr-1 h-3 w-3" /> : <FlaskConical className="mr-1 h-3 w-3" />}
+                                            {product.type}
+                                        </Badge>
+                                    </TableCell>
+                                    <TableCell>{new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(product.price)}</TableCell>
+                                    <TableCell>{product.quantity}</TableCell>
+                                    <TableCell className="text-right">
+                                        <Button variant="ghost" size="icon" onClick={() => setEditingProduct(product)}>
+                                            <Pencil className="h-4 w-4" />
+                                            <span className="sr-only">Edit Product</span>
+                                        </Button>
+                                    </TableCell>
+                                </TableRow>
+                            ))}
+                        </TableBody>
+                    </Table>
+                </CardContent>
+            </Card>
+            {editingProduct && (
+                <EditProductModal
+                    product={editingProduct}
+                    isOpen={!!editingProduct}
+                    onOpenChange={(isOpen) => {
+                        if (!isOpen) setEditingProduct(null);
+                    }}
+                />
+            )}
+        </>
     );
 }

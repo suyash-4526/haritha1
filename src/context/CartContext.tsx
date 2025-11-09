@@ -3,8 +3,7 @@
 import { createContext, useContext, useState, type ReactNode, useMemo, useEffect } from 'react';
 import type { CartItem, Product } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
-import { useUser, useFirestore } from '@/firebase';
-import { doc, writeBatch } from 'firebase/firestore';
+import { useUser } from '@/firebase';
 import { useRouter } from 'next/navigation';
 
 
@@ -19,6 +18,7 @@ interface CartContextType {
   totalPrice: number;
   products: Product[];
   addProduct: (product: Omit<Product, 'id' | 'sellerId' | 'sellerEmail'>) => void;
+  updateProduct: (updatedProduct: Product) => void;
   getProductById: (productId: string) => Product | undefined;
   isClient: boolean;
   isLoadingProducts: boolean;
@@ -29,7 +29,6 @@ const CartContext = createContext<CartContextType | undefined>(undefined);
 export function CartProvider({ children }: { children: ReactNode }) {
   const { toast } = useToast();
   const [isClient, setIsClient] = useState(false);
-  const firestore = useFirestore();
   const { user } = useUser();
   const router = useRouter();
 
@@ -40,7 +39,16 @@ export function CartProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     setIsClient(true);
     // Load products from local storage on client
-    const localProducts = JSON.parse(localStorage.getItem('products') || '[]') as Product[];
+    let localProducts: Product[] = [];
+    try {
+      const stored = localStorage.getItem('products');
+      if (stored) {
+        localProducts = JSON.parse(stored);
+      }
+    } catch (e) {
+      console.error("Failed to parse products from localStorage", e);
+    }
+    
     // Simulate loading
     setTimeout(() => {
       setProducts(localProducts);
@@ -50,7 +58,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (isClient) {
-        localStorage.setItem('products', JSON.stringify(products));
+        try {
+            localStorage.setItem('products', JSON.stringify(products));
+        } catch (e) {
+            console.error("Failed to save products to localStorage", e);
+        }
     }
   }, [products, isClient])
 
@@ -70,7 +82,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if(isClient) {
-      localStorage.setItem('cart', JSON.stringify(cart));
+      try {
+        localStorage.setItem('cart', JSON.stringify(cart));
+      } catch (e) {
+        console.error("Failed to save cart to localStorage", e);
+      }
     }
   }, [cart, isClient]);
 
@@ -176,7 +192,6 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
     try {
         setProducts(updatedProducts);
-        // The cart is cleared in the CheckoutModal after the order is saved.
         return true;
     } catch (err) {
         console.error("Checkout failed:", err);
@@ -215,12 +230,20 @@ export function CartProvider({ children }: { children: ReactNode }) {
     });
   }
 
+  const updateProduct = (updatedProduct: Product) => {
+    setProducts(prevProducts => prevProducts.map(p => p.id === updatedProduct.id ? updatedProduct : p));
+    toast({
+      title: "Product Updated",
+      description: `${updatedProduct.name} has been successfully updated.`,
+    });
+  };
+
   const cartCount = useMemo(() => cart.reduce((total, item) => total + item.cartQuantity, 0), [cart]);
 
   const totalPrice = useMemo(() => cart.reduce((total, item) => total + item.price * item.cartQuantity, 0), [cart]);
 
   return (
-    <CartContext.Provider value={{ cart, addToCart: handleAddToCart, decreaseCartQuantity, removeFromCart, clearCart, checkout, cartCount, totalPrice, products, addProduct, getProductById, isClient, isLoadingProducts }}>
+    <CartContext.Provider value={{ cart, addToCart: handleAddToCart, decreaseCartQuantity, removeFromCart, clearCart, checkout, cartCount, totalPrice, products, addProduct, updateProduct, getProductById, isClient, isLoadingProducts }}>
       {children}
     </CartContext.Provider>
   );
