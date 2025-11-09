@@ -17,6 +17,8 @@ export default function AboutPage() {
         { name: 'Daivik Bhaskar Pawar', email: 'daivikbhaskarpawara@gmail.com', phone: '+91 91563 04681' },
     ];
 
+    const teamGuide = { name: 'Prof. Shital Gajbhiye', phone: '+91 80975 75544' };
+
     return (
         <div className="flex min-h-screen flex-col">
             <Header setCartModalOpen={setCartModalOpen} />
@@ -74,6 +76,23 @@ export default function AboutPage() {
                                             </CardContent>
                                         </Card>
                                     ))}
+                                </div>
+                            </div>
+                            <Separator className="my-6" />
+                             <div className="text-center">
+                                <h2 className="text-2xl font-bold tracking-tight mb-4">Team Guide</h2>
+                                 <div className="flex justify-center text-left">
+                                    <Card className="w-full max-w-sm">
+                                        <CardHeader>
+                                            <CardTitle className="text-lg">{teamGuide.name}</CardTitle>
+                                        </CardHeader>
+                                        <CardContent className="space-y-2 text-sm">
+                                            <div className="flex items-center gap-2">
+                                                <Phone className="h-4 w-4 text-muted-foreground" />
+                                                <span>{teamGuide.phone}</span>
+                                            </div>
+                                        </CardContent>
+                                    </Card>
                                 </div>
                             </div>
                         </CardContent>
