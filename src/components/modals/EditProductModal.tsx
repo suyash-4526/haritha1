@@ -22,6 +22,7 @@ export function EditProductModal({ isOpen, onOpenChange, product }: EditProductM
     const [price, setPrice] = useState('');
     const [quantity, setQuantity] = useState('');
     const [imageUrl, setImageUrl] = useState('');
+    const [sellerEmail, setSellerEmail] = useState('');
     const { updateProduct } = useCart();
     const { toast } = useToast();
 
@@ -32,11 +33,12 @@ export function EditProductModal({ isOpen, onOpenChange, product }: EditProductM
             setPrice(String(product.price));
             setQuantity(String(product.quantity));
             setImageUrl(product.imageUrl);
+            setSellerEmail(product.sellerEmail);
         }
     }, [product]);
 
     const handleSubmit = () => {
-        if (!name || !description || !price || !quantity || !imageUrl) {
+        if (!name || !description || !price || !quantity || !imageUrl || !sellerEmail) {
             toast({
                 title: "Validation Error",
                 description: "All fields are required.",
@@ -52,6 +54,7 @@ export function EditProductModal({ isOpen, onOpenChange, product }: EditProductM
             price: parseInt(price, 10),
             quantity: parseInt(quantity, 10),
             imageUrl,
+            sellerEmail,
         };
         
         updateProduct(updatedProduct);
@@ -87,6 +90,10 @@ export function EditProductModal({ isOpen, onOpenChange, product }: EditProductM
                     <div className="space-y-2">
                         <Label htmlFor="edit-imageUrl">Image URL</Label>
                         <Input id="edit-imageUrl" value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} />
+                    </div>
+                     <div className="space-y-2">
+                        <Label htmlFor="edit-sellerEmail">Sold By (Email)</Label>
+                        <Input id="edit-sellerEmail" type="email" value={sellerEmail} onChange={(e) => setSellerEmail(e.target.value)} />
                     </div>
                 </div>
                 <DialogFooter>
