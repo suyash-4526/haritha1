@@ -1,7 +1,6 @@
-
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { Product } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from './ui/skeleton';
@@ -11,42 +10,23 @@ import { Badge } from './ui/badge';
 import { Leaf, FlaskConical, Pencil } from 'lucide-react';
 import { Button } from './ui/button';
 import { EditProductModal } from './modals/EditProductModal';
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { collection, query, where } from 'firebase/firestore';
 
 interface SellHistoryProps {
     userId: string;
 }
 
 export function SellHistory({ userId }: SellHistoryProps) {
-    const [listings, setListings] = useState<Product[]>([]);
-    const [isLoading, setIsLoading] = useState(true);
+    const firestore = useFirestore();
     const [editingProduct, setEditingProduct] = useState<Product | null>(null);
 
-    useEffect(() => {
-        if (userId) {
-            setIsLoading(true);
-            const allProducts: Product[] = JSON.parse(localStorage.getItem('products') || '[]');
-            const userListings = allProducts.filter(product => product.sellerId === userId);
-            
-            setTimeout(() => {
-                setListings(userListings);
-                setIsLoading(false);
-            }, 500);
-        } else {
-            setIsLoading(false);
-        }
-    }, [userId]);
-
-    // This effect listens for changes in local storage from other tabs/windows
-    useEffect(() => {
-        const handleStorageChange = () => {
-            const allProducts: Product[] = JSON.parse(localStorage.getItem('products') || '[]');
-            const userListings = allProducts.filter(product => product.sellerId === userId);
-            setListings(userListings);
-        };
-        
-        window.addEventListener('storage', handleStorageChange);
-        return () => window.removeEventListener('storage', handleStorageChange);
-    }, [userId])
+    const listingsQuery = useMemoFirebase(() => {
+        if (!firestore || !userId) return null;
+        return query(collection(firestore, 'products'), where('sellerId', '==', userId));
+    }, [firestore, userId]);
+    
+    const { data: listings, isLoading } = useCollection<Product>(listingsQuery);
 
 
     if (isLoading) {

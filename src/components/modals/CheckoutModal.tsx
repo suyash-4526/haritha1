@@ -1,16 +1,16 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
+import { useUser, useFirestore, useDoc, useMemoFirebase, addDocumentNonBlocking } from '@/firebase';
 import { useCart } from '@/context/CartContext';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { doc } from 'firebase/firestore';
+import { doc, collection } from 'firebase/firestore';
 import type { UserProfile, OrderDetails, Order } from '@/lib/types';
-import { addDays } from 'date-fns';
+import { addDays, serverTimestamp } from 'date-fns';
 import { Skeleton } from '../ui/skeleton';
 import { ScrollArea } from '../ui/scroll-area';
 import { useToast } from '@/hooks/use-toast';
@@ -30,6 +30,7 @@ export function CheckoutModal({ isOpen, onOpenChange, onConfirmCheckout }: Check
     const [addressOption, setAddressOption] = useState('default');
     const [customAddress, setCustomAddress] = useState('');
     const [deliveryInstructions, setDeliveryInstructions] = useState('');
+    const [isPlacingOrder, setIsPlacingOrder] = useState(false);
     
     const userProfileRef = useMemoFirebase(() => {
         if (!user || user.isAnonymous) return null;
@@ -44,11 +45,13 @@ export function CheckoutModal({ isOpen, onOpenChange, onConfirmCheckout }: Check
             setAddressOption('default');
             setCustomAddress('');
             setDeliveryInstructions('');
+            setIsPlacingOrder(false);
         }
     }, [isOpen]);
 
     const handleConfirm = async () => {
-        if (!userProfile || !user) return;
+        if (!userProfile || !user || !firestore) return;
+        setIsPlacingOrder(true);
 
         const finalAddress = addressOption === 'default'
             ? `${userProfile.address.floor}, ${userProfile.address.house}, ${userProfile.address.area}, ${userProfile.address.landmark}, ${userProfile.address.city}, ${userProfile.address.state} - ${userProfile.address.pincode}`
@@ -60,6 +63,7 @@ export function CheckoutModal({ isOpen, onOpenChange, onConfirmCheckout }: Check
                 description: "Please select or enter a delivery address.",
                 variant: "destructive"
             })
+            setIsPlacingOrder(false);
             return;
         }
 
@@ -67,7 +71,7 @@ export function CheckoutModal({ isOpen, onOpenChange, onConfirmCheckout }: Check
         const deliveryDate = addDays(new Date(), randomDays);
         const orderId = Math.random().toString(36).substr(2, 8).toUpperCase();
 
-        const order: Order = {
+        const order: Omit<Order, 'id'> = {
             orderId,
             buyerId: user.uid,
             buyerName: userProfile.name,
@@ -80,27 +84,16 @@ export function CheckoutModal({ isOpen, onOpenChange, onConfirmCheckout }: Check
             expectedDelivery: deliveryDate,
         }
 
-        const orderDetails: OrderDetails = {
-            orderId: order.orderId,
-            expectedDelivery: order.expectedDelivery,
-            deliveryAddress: order.deliveryAddress,
-            userName: order.buyerName,
-            userContact: order.buyerContact,
-            paymentMethod: order.paymentMethod,
-            items: order.items,
-            totalPrice: order.totalPrice,
-        };
-        
         // This handles Firestore product quantity updates
         const checkoutSuccess = await checkout(); 
 
         if (checkoutSuccess) {
-            // Save order to local storage
-            const existingOrders = JSON.parse(localStorage.getItem('orders') || '[]') as Order[];
-            localStorage.setItem('orders', JSON.stringify([...existingOrders, order]));
+            // Save order to Firestore
+            const ordersCollection = collection(firestore, 'orders');
+            addDocumentNonBlocking(ordersCollection, order);
             
-            clearCart(); // Clear cart from local storage
-            onConfirmCheckout(orderDetails);
+            clearCart(); 
+            onConfirmCheckout(order as OrderDetails);
         } else {
              toast({
                 title: "Checkout Failed",
@@ -108,9 +101,10 @@ export function CheckoutModal({ isOpen, onOpenChange, onConfirmCheckout }: Check
                 variant: "destructive",
             });
         }
+        setIsPlacingOrder(false);
     };
 
-    const isConfirmDisabled = (addressOption === 'custom' && !customAddress) || isProfileLoading;
+    const isConfirmDisabled = (addressOption === 'custom' && !customAddress) || isProfileLoading || isPlacingOrder;
 
     if (!user || (!userProfile && !isProfileLoading)) {
          return (
@@ -194,9 +188,9 @@ export function CheckoutModal({ isOpen, onOpenChange, onConfirmCheckout }: Check
                 </ScrollArea>
 
                 <DialogFooter>
-                    <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+                    <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isPlacingOrder}>Cancel</Button>
                     <Button type="button" onClick={handleConfirm} disabled={isConfirmDisabled}>
-                        Place Order (COD)
+                        {isPlacingOrder ? 'Placing Order...' : 'Place Order (COD)'}
                     </Button>
                 </DialogFooter>
             </DialogContent>

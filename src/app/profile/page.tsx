@@ -35,6 +35,7 @@ export default function ProfilePage() {
 
     const handleSaveProfile = (profileData: Omit<UserProfile, 'id'>) => {
         if (userProfileRef) {
+            // Using merge: false to create a new document or overwrite existing
             setDocumentNonBlocking(userProfileRef, profileData, { merge: false });
         }
     };

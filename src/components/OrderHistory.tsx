@@ -1,44 +1,32 @@
-
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useMemo } from 'react';
 import type { Order } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Skeleton } from './ui/skeleton';
 import { format } from 'date-fns';
 import Image from 'next/image';
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { collection, query, where, orderBy } from 'firebase/firestore';
 
 interface OrderHistoryProps {
     userId: string;
 }
 
 export function OrderHistory({ userId }: OrderHistoryProps) {
-    const [orders, setOrders] = useState<Order[]>([]);
-    const [isLoading, setIsLoading] = useState(true);
+    const firestore = useFirestore();
 
-    useEffect(() => {
-        if (userId) {
-            setIsLoading(true);
-            const savedOrders: Order[] = JSON.parse(localStorage.getItem('orders') || '[]');
-            const userOrders = savedOrders
-                .filter(order => order.buyerId === userId)
-                .map(order => ({
-                    ...order,
-                    orderDate: new Date(order.orderDate),
-                    expectedDelivery: new Date(order.expectedDelivery),
-                }))
-                .sort((a, b) => b.orderDate.getTime() - a.orderDate.getTime());
-            
-            // Simulate loading
-            setTimeout(() => {
-                setOrders(userOrders);
-                setIsLoading(false);
-            }, 500);
-        } else {
-            setIsLoading(false);
-        }
-    }, [userId]);
+    const ordersQuery = useMemoFirebase(() => {
+        if (!firestore || !userId) return null;
+        return query(
+            collection(firestore, 'orders'),
+            where('buyerId', '==', userId),
+            orderBy('orderDate', 'desc')
+        );
+    }, [firestore, userId]);
+    
+    const { data: orders, isLoading } = useCollection<Order>(ordersQuery);
 
     if (isLoading) {
         return (
@@ -79,12 +67,12 @@ export function OrderHistory({ userId }: OrderHistoryProps) {
             <CardContent>
                 <Accordion type="single" collapsible className="w-full">
                     {orders.map(order => (
-                        <AccordionItem value={order.orderId} key={order.orderId}>
+                        <AccordionItem value={order.id} key={order.id}>
                             <AccordionTrigger>
                                 <div className="flex justify-between w-full pr-4">
                                     <div>
                                         <p className="font-semibold">Order ID: {order.orderId}</p>
-                                        <p className="text-sm text-muted-foreground">Placed on: {format(order.orderDate, 'PPP')}</p>
+                                        <p className="text-sm text-muted-foreground">Placed on: {format(new Date(order.orderDate), 'PPP')}</p>
                                     </div>
                                     <div className="text-right">
                                         <p className="font-semibold">{new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(order.totalPrice)}</p>
