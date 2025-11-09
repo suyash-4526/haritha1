@@ -1,8 +1,7 @@
 
 'use client';
 
-import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, where, orderBy } from 'firebase/firestore';
+import { useEffect, useState } from 'react';
 import type { Order } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
@@ -15,15 +14,31 @@ interface OrderHistoryProps {
 }
 
 export function OrderHistory({ userId }: OrderHistoryProps) {
-    const firestore = useFirestore();
+    const [orders, setOrders] = useState<Order[]>([]);
+    const [isLoading, setIsLoading] = useState(true);
 
-    const ordersQuery = useMemoFirebase(() => {
-        if (!userId) return null;
-        const ordersRef = collection(firestore, 'orders');
-        return query(ordersRef, where('buyerId', '==', userId), orderBy('orderDate', 'desc'));
-    }, [firestore, userId]);
-
-    const { data: orders, isLoading } = useCollection<Order>(ordersQuery);
+    useEffect(() => {
+        if (userId) {
+            setIsLoading(true);
+            const savedOrders: Order[] = JSON.parse(localStorage.getItem('orders') || '[]');
+            const userOrders = savedOrders
+                .filter(order => order.buyerId === userId)
+                .map(order => ({
+                    ...order,
+                    orderDate: new Date(order.orderDate),
+                    expectedDelivery: new Date(order.expectedDelivery),
+                }))
+                .sort((a, b) => b.orderDate.getTime() - a.orderDate.getTime());
+            
+            // Simulate loading
+            setTimeout(() => {
+                setOrders(userOrders);
+                setIsLoading(false);
+            }, 500);
+        } else {
+            setIsLoading(false);
+        }
+    }, [userId]);
 
     if (isLoading) {
         return (
@@ -69,7 +84,7 @@ export function OrderHistory({ userId }: OrderHistoryProps) {
                                 <div className="flex justify-between w-full pr-4">
                                     <div>
                                         <p className="font-semibold">Order ID: {order.orderId}</p>
-                                        <p className="text-sm text-muted-foreground">Placed on: {format(order.orderDate.toDate(), 'PPP')}</p>
+                                        <p className="text-sm text-muted-foreground">Placed on: {format(order.orderDate, 'PPP')}</p>
                                     </div>
                                     <div className="text-right">
                                         <p className="font-semibold">{new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(order.totalPrice)}</p>

@@ -3,9 +3,8 @@
 import { createContext, useContext, useState, type ReactNode, useMemo, useEffect } from 'react';
 import type { CartItem, Product } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
-import { useCollection, useUser, useFirestore, useMemoFirebase } from '@/firebase';
-import { collection, doc, writeBatch } from 'firebase/firestore';
-import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { useUser, useFirestore } from '@/firebase';
+import { doc, writeBatch } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
 
 
@@ -34,14 +33,27 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const { user } = useUser();
   const router = useRouter();
 
-  const productsCollection = useMemoFirebase(() => collection(firestore, 'products'), [firestore]);
-  const { data: productsFromDb, isLoading: isLoadingProducts } = useCollection<Product>(productsCollection);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [isLoadingProducts, setIsLoadingProducts] = useState(true);
 
-  const products = useMemo(() => productsFromDb || [], [productsFromDb]);
 
   useEffect(() => {
     setIsClient(true);
+    // Load products from local storage on client
+    const localProducts = JSON.parse(localStorage.getItem('products') || '[]') as Product[];
+    // Simulate loading
+    setTimeout(() => {
+      setProducts(localProducts);
+      setIsLoadingProducts(false);
+    }, 500);
   }, []);
+
+  useEffect(() => {
+    if (isClient) {
+        localStorage.setItem('products', JSON.stringify(products));
+    }
+  }, [products, isClient])
+
 
   const [cart, setCart] = useState<CartItem[]>(() => {
     if (typeof window !== 'undefined') {
@@ -133,23 +145,18 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }
 
   const checkout = async (): Promise<boolean> => {
-    if (!firestore) {
-        toast({ title: "Error", description: "Database not connected.", variant: "destructive" });
-        return false;
-    }
-
-    const batch = writeBatch(firestore);
     let canCheckout = true;
     
     // Create a temporary, up-to-date view of products for validation
-    const currentProductState = productsFromDb || [];
+    const currentProductState = products;
+    const updatedProducts = [...currentProductState];
 
     for (const cartItem of cart) {
-        const productData = currentProductState.find(p => p.id === cartItem.id);
-        if (!productData || productData.quantity < cartItem.cartQuantity) {
+        const productIndex = updatedProducts.findIndex(p => p.id === cartItem.id);
+        if (productIndex === -1 || updatedProducts[productIndex].quantity < cartItem.cartQuantity) {
             toast({
                 title: `Not enough stock for ${cartItem.name}`,
-                description: `Only ${productData?.quantity || 0} left in stock. Please update your cart.`,
+                description: `Only ${updatedProducts[productIndex]?.quantity || 0} left in stock. Please update your cart.`,
                 variant: "destructive",
             });
             canCheckout = false;
@@ -160,16 +167,15 @@ export function CartProvider({ children }: { children: ReactNode }) {
     if (!canCheckout) return false;
 
     cart.forEach(cartItem => {
-        const productRef = doc(firestore, "products", cartItem.id);
-        const productData = currentProductState.find(p => p.id === cartItem.id);
-        if (productData) {
-            const newQuantity = productData.quantity - cartItem.cartQuantity;
-            batch.update(productRef, { quantity: newQuantity });
+        const productIndex = updatedProducts.findIndex(p => p.id === cartItem.id);
+        if (productIndex !== -1) {
+            const newQuantity = updatedProducts[productIndex].quantity - cartItem.cartQuantity;
+            updatedProducts[productIndex] = { ...updatedProducts[productIndex], quantity: newQuantity};
         }
     });
 
     try {
-        await batch.commit();
+        setProducts(updatedProducts);
         // The cart is cleared in the CheckoutModal after the order is saved.
         return true;
     } catch (err) {
@@ -193,26 +199,19 @@ export function CartProvider({ children }: { children: ReactNode }) {
         router.push('/login');
         return;
     }
-    if (!productsCollection){
-       toast({
-            title: "Error",
-            description: "Database not connected.",
-            variant: "destructive",
-        });
-        return;
-    }
-
-    const newProduct: Omit<Product, 'id'> = {
+    
+    const newProduct: Product = {
       ...productData,
+      id: Math.random().toString(36).substr(2, 9),
       sellerId: user.uid,
       sellerEmail: user.email || 'anonymous',
     };
     
-    addDocumentNonBlocking(productsCollection, newProduct).then(() => {
-        toast({
-          title: "Product Listed!",
-          description: `${productData.name} is now available for sale.`
-        });
+    setProducts(prevProducts => [...prevProducts, newProduct]);
+
+    toast({
+        title: "Product Listed!",
+        description: `${productData.name} is now available for sale.`
     });
   }
 

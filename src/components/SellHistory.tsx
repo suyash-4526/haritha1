@@ -1,8 +1,7 @@
 
 'use client';
 
-import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, where, orderBy } from 'firebase/firestore';
+import { useEffect, useState } from 'react';
 import type { Product } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from './ui/skeleton';
@@ -10,21 +9,32 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import Image from 'next/image';
 import { Badge } from './ui/badge';
 import { Leaf, FlaskConical } from 'lucide-react';
+import { useUser } from '@/firebase';
 
 interface SellHistoryProps {
     userId: string;
 }
 
 export function SellHistory({ userId }: SellHistoryProps) {
-    const firestore = useFirestore();
+    const [listings, setListings] = useState<Product[]>([]);
+    const [isLoading, setIsLoading] = useState(true);
+    const { user } = useUser();
 
-    const listingsQuery = useMemoFirebase(() => {
-        if (!userId) return null;
-        const productsRef = collection(firestore, 'products');
-        return query(productsRef, where('sellerId', '==', userId), orderBy('name'));
-    }, [firestore, userId]);
+    useEffect(() => {
+        if (userId) {
+            setIsLoading(true);
+            const allProducts: Product[] = JSON.parse(localStorage.getItem('products') || '[]');
+            const userListings = allProducts.filter(product => product.sellerId === userId);
+            // Simulate loading
+            setTimeout(() => {
+                setListings(userListings);
+                setIsLoading(false);
+            }, 500);
+        } else {
+            setIsLoading(false);
+        }
+    }, [userId]);
 
-    const { data: listings, isLoading } = useCollection<Product>(listingsQuery);
 
     if (isLoading) {
         return (

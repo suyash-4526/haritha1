@@ -1,14 +1,14 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useUser, useFirestore, useDoc, useMemoFirebase, addDocumentNonBlocking } from '@/firebase';
+import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { useCart } from '@/context/CartContext';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { doc, collection } from 'firebase/firestore';
+import { doc } from 'firebase/firestore';
 import type { UserProfile, OrderDetails, Order } from '@/lib/types';
 import { addDays } from 'date-fns';
 import { Skeleton } from '../ui/skeleton';
@@ -35,8 +35,6 @@ export function CheckoutModal({ isOpen, onOpenChange, onConfirmCheckout }: Check
         if (!user || user.isAnonymous) return null;
         return doc(firestore, 'users', user.uid);
     }, [firestore, user]);
-
-    const ordersCollection = useMemoFirebase(() => collection(firestore, 'orders'), [firestore]);
 
     const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userProfileRef);
 
@@ -97,8 +95,10 @@ export function CheckoutModal({ isOpen, onOpenChange, onConfirmCheckout }: Check
         const checkoutSuccess = await checkout(); 
 
         if (checkoutSuccess) {
-            // Save order to 'orders' collection
-            await addDocumentNonBlocking(ordersCollection, order);
+            // Save order to local storage
+            const existingOrders = JSON.parse(localStorage.getItem('orders') || '[]') as Order[];
+            localStorage.setItem('orders', JSON.stringify([...existingOrders, order]));
+            
             clearCart(); // Clear cart from local storage
             onConfirmCheckout(orderDetails);
         } else {
