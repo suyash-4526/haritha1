@@ -1,7 +1,62 @@
+/**
+ * @fileoverview Firestore Security Rules for Haritha Hub Marketplace
+ *
+ * Core Philosophy:
+ * This ruleset prioritizes secure data access by enforcing strict ownership for user-specific data (orders)
+ * and allowing public read access with owner-only writes for product listings.
+ * Authorization Independence is achieved via denormalization of `sellerEmail` in `products` collection, avoiding external document reads during rule evaluation.
+ *
+ * Data Structure:
+ * - /artifacts/{appId}/public/data/products/{productId}: Publicly readable product listings.
+ * - /artifacts/{appId}/users/{userId}/orders/{orderId}: User-specific order data.
+ *
+ * Key Security Decisions:
+ * - Product listings are publicly readable, but creation, updates, and deletion are restricted to the product's seller.
+ * - Users can only access their own order data, ensuring privacy and data protection.
+ * - List operations are allowed only for owners of user-scoped subcollections (e.g., listing orders).
+ * - Data validation is limited to authorization-critical fields to enable rapid iteration.
+ *
+ * Denormalization for Authorization:
+ * The 'Product' entity denormalizes 'sellerEmail' to enable independent authorization.
+ * This avoids costly `get()` calls to a separate `users` collection.
+ */
 rules_version = '2';
-
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    /**
+     * @description Secure access to product listings, allowing public read access with owner-only writes.
+     * @path /artifacts/{appId}/public/data/products/{productId}
+     * @allow (get, list): Any user can read product details.
+     * @allow (create): Seller creates a product with their ID and email.
+     * @allow (update, delete): Seller updates or deletes their own product.
+     * @deny (create): Non-seller attempts to create a product.
+     * @deny (update, delete): Non-seller attempts to modify or delete a product.
+     * @principle Enforces document ownership for writes; allows public reads for product discovery.
+     */
+    match /artifacts/{appId}/public/data/products/{productId} {
+      allow get, list: if true;
+      allow create: if isSignedIn() && request.resource.data.sellerId == request.auth.uid && request.resource.data.sellerEmail == request.auth.token.email;
+      allow update: if isSignedIn() && isExistingOwner(resource.data.sellerId);
+      allow delete: if isSignedIn() && isExistingOwner(resource.data.sellerId);
+    }
+
+    /**
+     * @description Secure access to user-specific order data, ensuring only the user can access their own orders.
+     * @path /artifacts/{appId}/users/{userId}/orders/{orderId}
+     * @allow (get, list): User can read/list their own order details.
+     * @allow (create): User creates a new order under their ID.
+     * @allow (update, delete): User updates or deletes their own order.
+     * @deny (get, list, create, update, delete): Other user attempts to access this user's order.
+     * @principle Restricts access to a user's own data tree.
+     */
+    match /artifacts/{appId}/users/{userId}/orders/{orderId} {
+      allow get: if isSignedIn() && isOwner(userId);
+      allow list: if isSignedIn() && isOwner(userId);
+      allow create: if isSignedIn() && isOwner(userId) && request.resource.data.userId == userId;
+      allow update: if isSignedIn() && isOwner(userId) && resource.data.userId == userId;
+      allow delete: if isSignedIn() && isOwner(userId) && resource != null;
+    }
 
     // Helper functions
     function isSignedIn() {
@@ -12,41 +67,8 @@ service cloud.firestore {
       return request.auth.uid == userId;
     }
 
-    // Products collection
-    // Allow anyone to read/list products.
-    // Allow authenticated users to create products.
-    // Allow any signed-in user to update (for quantity changes during checkout).
-    // Allow the owner to delete.
-    match /products/{productId} {
-      allow get, list: if true;
-      allow create: if isSignedIn() && request.resource.data.sellerId == request.auth.uid;
-      allow update: if isSignedIn();
-      allow delete: if isSignedIn() && isOwner(resource.data.sellerId);
-    }
-
-    // Users collection
-    // Allow users to create their own profile.
-    // Do not allow users to update their profile once created.
-    // Allow users to read their own profile.
-    match /users/{userId} {
-      allow get: if isSignedIn() && isOwner(userId);
-      allow create: if isSignedIn() && isOwner(userId);
-      allow update, delete: if false; // Once created, profile cannot be changed.
-    }
-
-    // Orders collection
-    // Allow users to create orders for themselves.
-    // Allow users to read their own individual orders.
-    match /orders/{orderId} {
-      allow create: if isSignedIn() && request.resource.data.buyerId == request.auth.uid;
-      allow read, write, delete: if isSignedIn() && resource.data.buyerId == request.auth.uid;
-    }
-
-    // Allow users to list their own orders via a query on the collection.
-    // This rule ensures that a query on the 'orders' collection is only allowed
-    // if it includes a 'where' clause filtering by the current user's ID.
-    match /orders/{orderId} {
-        allow list: if isSignedIn() && request.query.where.buyerId == request.auth.uid;
+    function isExistingOwner(ownerId) {
+      return request.auth.uid == ownerId && resource != null;
     }
   }
 }

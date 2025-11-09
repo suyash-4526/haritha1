@@ -24,192 +24,148 @@
         },
         "type": {
           "type": "string",
-          "enum": [
-            "organic",
-            "inorganic"
-          ],
           "description": "Type of the product (organic or inorganic)."
         },
         "imageUrl": {
           "type": "string",
-          "description": "URL of the product image."
-        },
-        "quantity": {
-          "type": "number",
-          "description": "The remaining quantity of the product that is available for sale."
+          "description": "URL of the product image.",
+          "format": "uri"
         },
         "sellerId": {
           "type": "string",
-          "description": "The UID of the user who is selling the product."
+          "description": "Reference to User. (Relationship: User 1:N Product) Unique identifier of the seller."
         },
         "sellerEmail": {
           "type": "string",
-          "description": "Email address of the seller."
+          "description": "Email address of the seller.",
+          "format": "email"
         }
       },
       "required": [
+        "id",
         "name",
         "description",
         "price",
         "type",
         "imageUrl",
-        "quantity",
-        "sellerId"
-      ]
-    },
-    "UserProfile": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "User Profile",
-      "type": "object",
-      "description": "Stores user profile information.",
-      "properties": {
-        "name": {
-          "type": "string",
-          "description": "The user's full name."
-        },
-        "contact": {
-          "type": "string",
-          "description": "The user's contact phone number."
-        },
-        "address": {
-          "type": "object",
-          "description": "The user's shipping address.",
-          "properties": {
-            "floor": {
-              "type": "string",
-              "description": "Floor number or apartment number."
-            },
-            "house": {
-              "type": "string",
-              "description": "House or building number and street."
-            },
-            "area": {
-              "type": "string",
-              "description": "The local area or neighborhood."
-            },
-            "city": {
-              "type": "string",
-              "description": "The city."
-            },
-            "landmark": {
-              "type": "string",
-              "description": "A nearby landmark."
-            },
-            "state": {
-              "type": "string",
-              "description": "The state or province."
-            },
-            "pincode": {
-              "type": "string",
-              "description": "The postal or ZIP code."
-            }
-          },
-          "required": [
-            "floor",
-            "house",
-            "area",
-            "city",
-            "landmark",
-            "state",
-            "pincode"
-          ]
-        }
-      },
-      "required": [
-        "name",
-        "contact",
-        "address"
+        "sellerId",
+        "sellerEmail"
       ]
     },
     "Order": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Order",
-      "description": "Represents a customer's order.",
       "type": "object",
+      "description": "Represents an order placed by a user.",
       "properties": {
-        "orderId": {
+        "id": {
           "type": "string",
           "description": "Unique identifier for the order."
         },
-        "buyerId": {
+        "userId": {
           "type": "string",
-          "description": "The UID of the user who placed the order."
-        },
-        "buyerName": {
-          "type": "string"
-        },
-        "buyerContact": {
-          "type": "string"
-        },
-        "deliveryAddress": {
-          "type": "string"
-        },
-        "paymentMethod": {
-          "type": "string"
+          "description": "Reference to User. (Relationship: User 1:N Order) Unique identifier of the user who placed the order."
         },
         "items": {
           "type": "array",
+          "description": "List of items included in the order.",
           "items": {
-            "$ref": "#/entities/Product"
+            "type": "string"
           }
         },
         "totalPrice": {
-          "type": "number"
+          "type": "number",
+          "description": "Total price of the order."
         },
         "orderDate": {
           "type": "string",
-          "format": "date-time"
-        },
-        "expectedDelivery": {
-          "type": "string",
+          "description": "Date and time when the order was placed.",
           "format": "date-time"
         }
       },
       "required": [
-        "orderId",
-        "buyerId",
+        "id",
+        "userId",
         "items",
         "totalPrice",
         "orderDate"
+      ]
+    },
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user of the Haritha Hub marketplace.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the user."
+        },
+        "email": {
+          "type": "string",
+          "description": "Email address of the user.",
+          "format": "email"
+        }
+      },
+      "required": [
+        "id",
+        "email"
       ]
     }
   },
   "auth": {
     "providers": [
-      "email"
+      "password",
+      "anonymous"
     ]
   },
   "firestore": {
     "structure": [
       {
-        "path": "/products/{productId}",
+        "path": "/artifacts/{appId}/public/data/products/{productId}",
         "definition": {
           "entityName": "Product",
           "schema": {
-            "$ref": "#/entities/Product"
+            "$ref": "#/backend/entities/Product"
           },
-          "description": "Stores all product information for the marketplace."
+          "description": "Represents a product listed on the Haritha Hub marketplace. Includes denormalized 'sellerEmail' for authorization independence and display purposes.",
+          "params": [
+            {
+              "name": "appId",
+              "description": "The unique identifier of the application artifact."
+            },
+            {
+              "name": "productId",
+              "description": "The unique identifier of the product."
+            }
+          ]
         }
       },
       {
-        "path": "/users/{userId}",
-        "definition": {
-          "entityName": "UserProfile",
-          "schema": {
-            "$ref": "#/entities/UserProfile"
-          },
-          "description": "Stores user profile data, keyed by the user's auth UID."
-        }
-      },
-      {
-        "path": "/orders/{orderId}",
+        "path": "/artifacts/{appId}/users/{userId}/orders/{orderId}",
         "definition": {
           "entityName": "Order",
           "schema": {
-            "$ref": "#/entities/Order"
+            "$ref": "#/backend/entities/Order"
           },
-          "description": "Stores all customer orders."
+          "description": "Represents an order placed by a user. Only accessible by the user who placed the order.",
+          "params": [
+            {
+              "name": "appId",
+              "description": "The unique identifier of the application artifact."
+            },
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user who placed the order.  Matches request.auth.uid."
+            },
+            {
+              "name": "orderId",
+              "description": "The unique identifier of the order."
+            }
+          ]
         }
       }
-    ]
+    ],
+    "reasoning": "The Firestore structure is designed to securely manage products and orders for the Haritha Hub application. It follows the principle of Authorization Independence by denormalizing the seller's email in the `products` collection. Products are stored in a public collection `artifacts/{appId}/public/data/products` allowing for easy listing and filtering. Orders are stored in user-specific private collections `/artifacts/{appId}/users/{userId}/orders`, ensuring only the user has access to their own orders. This structure supports QAPs by segregating data with different access requirements into separate collections. Product listings are publicly accessible and filterable, while order data is private and user-specific. This segregation simplifies security rules, making them easier to debug and maintain. The sellerEmail denormalization in products makes it easy to display the seller's information without requiring a `get()` call in security rules, enabling atomic creation."
   }
 }
