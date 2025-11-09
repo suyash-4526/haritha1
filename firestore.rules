@@ -14,11 +14,13 @@ service cloud.firestore {
 
     // Products collection
     // Allow anyone to read products.
-    // Allow authenticated users to create products, and only the owner to update/delete.
+    // Allow authenticated users to create products.
+    // Allow any authenticated user to update a product (for quantity changes).
+    // Disallow deletion.
     match /products/{productId} {
       allow get, list: if true;
       allow create: if isSignedIn() && request.resource.data.sellerId == request.auth.uid;
-      allow update: if isSignedIn() && resource.data.sellerId == request.auth.uid;
+      allow update: if isSignedIn();
       allow delete: if false; // Soft-delete or archive instead of hard delete
     }
 
