@@ -3,7 +3,6 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
   
-    // Helper functions
     function isSignedIn() {
       return request.auth != null;
     }
@@ -12,29 +11,11 @@ service cloud.firestore {
       return request.auth.uid == userId;
     }
     
-    // Products can be read by anyone.
-    // Only the seller can create or delete their own products.
-    // ANY authenticated user can update a product (e.g., to decrement quantity on purchase).
-    match /products/{productId} {
-      allow read: if true;
-      allow create: if isSignedIn() && request.resource.data.sellerId == request.auth.uid;
-      allow update: if isSignedIn();
-      allow delete: if isSignedIn() && resource.data.sellerId == request.auth.uid;
-    }
-    
     // Users can only read and write to their own profile document.
     // Profile creation is allowed, but subsequent overwrites are not.
     match /users/{userId} {
       allow read, update: if isOwner(userId);
       allow create: if isOwner(userId);
-    }
-    
-    // Users can create their own orders.
-    // Users can list and read orders where their UID matches the 'buyerId'.
-    match /orders/{orderId} {
-      allow create: if isSignedIn() && request.resource.data.buyerId == request.auth.uid;
-      allow read: if isSignedIn() && resource.data.buyerId == request.auth.uid;
-      allow list: if isSignedIn() && request.query.get("where")[0][1] == "buyerId" && request.query.get("where")[0][2] == request.auth.uid;
     }
   }
 }

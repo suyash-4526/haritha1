@@ -1,121 +1,5 @@
 {
   "entities": {
-    "Product": {
-      "title": "Product",
-      "type": "object",
-      "description": "Represents a product listed on the Haritha Hub marketplace.",
-      "properties": {
-        "name": {
-          "type": "string",
-          "description": "Name of the product."
-        },
-        "description": {
-          "type": "string",
-          "description": "Detailed description of the product."
-        },
-        "price": {
-          "type": "number",
-          "description": "Price of the product."
-        },
-        "type": {
-          "type": "string",
-          "description": "Type of the product (organic or inorganic).",
-          "enum": ["organic", "inorganic"]
-        },
-        "imageUrl": {
-          "type": "string",
-          "description": "URL of the product image.",
-          "format": "uri"
-        },
-        "quantity": {
-            "type": "number",
-            "description": "Available stock of the product."
-        },
-        "sellerId": {
-          "type": "string",
-          "description": "Unique identifier of the seller (user)."
-        },
-        "sellerEmail": {
-          "type": "string",
-          "description": "Email address of the seller for display purposes.",
-          "format": "email"
-        }
-      },
-      "required": [
-        "name",
-        "description",
-        "price",
-        "type",
-        "imageUrl",
-        "quantity",
-        "sellerId",
-        "sellerEmail"
-      ]
-    },
-    "Order": {
-      "title": "Order",
-      "type": "object",
-      "description": "Represents an order placed by a user.",
-      "properties": {
-         "orderId": {
-          "type": "string",
-          "description": "A unique, human-readable identifier for the order."
-        },
-        "buyerId": {
-          "type": "string",
-          "description": "The UID of the user who placed the order."
-        },
-        "buyerName": {
-            "type": "string",
-            "description": "Name of the buyer at the time of order."
-        },
-        "buyerContact": {
-            "type": "string",
-            "description": "Contact number of the buyer."
-        },
-        "deliveryAddress": {
-            "type": "string",
-            "description": "Full delivery address for the order."
-        },
-        "paymentMethod": {
-            "type": "string",
-            "description": "Payment method used for the order."
-        },
-        "items": {
-          "type": "array",
-          "description": "List of items included in the order.",
-          "items": {
-            "type": "object"
-          }
-        },
-        "totalPrice": {
-          "type": "number",
-          "description": "Total price of the order."
-        },
-        "orderDate": {
-          "type": "string",
-          "description": "Timestamp of when the order was placed.",
-          "format": "date-time"
-        },
-        "expectedDelivery": {
-            "type": "string",
-            "description": "Estimated delivery date for the order.",
-            "format": "date-time"
-        }
-      },
-      "required": [
-        "orderId",
-        "buyerId",
-        "buyerName",
-        "buyerContact",
-        "deliveryAddress",
-        "paymentMethod",
-        "items",
-        "totalPrice",
-        "orderDate",
-        "expectedDelivery"
-      ]
-    },
     "UserProfile": {
       "title": "User Profile",
       "type": "object",
@@ -153,17 +37,9 @@
     ]
   },
   "firestore": {
-    "/products/{productId}": {
-      "schema": { "$ref": "#/backend/entities/Product" },
-      "description": "Collection of all products available in the marketplace. Publicly readable, but writable only by the owner."
-    },
     "/users/{userId}": {
       "schema": { "$ref": "#/backend/entities/UserProfile" },
       "description": "Stores profile information for each user. Writable once, then only readable by the owner."
-    },
-    "/orders/{orderId}": {
-        "schema": { "$ref": "#/backend/entities/Order" },
-        "description": "Collection of all orders. Listable and readable only by the buyer."
     }
   }
 }

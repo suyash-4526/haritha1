@@ -24,8 +24,8 @@ export interface Order {
   paymentMethod: string;
   items: CartItem[];
   totalPrice: number;
-  orderDate: any; // Allow for server timestamp
-  expectedDelivery: any; // Allow for server timestamp
+  orderDate: string; // ISO String
+  expectedDelivery: string; // ISO String
 }
 
 
@@ -53,4 +53,5 @@ export interface OrderDetails {
   paymentMethod: string;
   items: CartItem[];
   totalPrice: number;
+  orderDate: Date;
 }

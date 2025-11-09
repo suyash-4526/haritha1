@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import type { Product } from '@/lib/types';
+import { useCart } from '@/context/CartContext';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from './ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -10,27 +11,18 @@ import { Badge } from './ui/badge';
 import { Leaf, FlaskConical, Pencil } from 'lucide-react';
 import { Button } from './ui/button';
 import { EditProductModal } from './modals/EditProductModal';
-import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
-import { collection, query, where, orderBy } from 'firebase/firestore';
+import { useUser } from '@/firebase';
 
 interface SellHistoryProps {
     userId: string;
 }
 
 export function SellHistory({ userId }: SellHistoryProps) {
-    const firestore = useFirestore();
+    const { products, isLoadingProducts } = useCart();
     const [editingProduct, setEditingProduct] = useState<Product | null>(null);
 
-    const listingsQuery = useMemoFirebase(() => {
-        if (!firestore || !userId) return null;
-        return query(
-            collection(firestore, 'products'), 
-            where('sellerId', '==', userId),
-            orderBy('name')
-        );
-    }, [firestore, userId]);
-    
-    const { data: listings, isLoading } = useCollection<Product>(listingsQuery);
+    const listings = products.filter(p => p.sellerId === userId);
+    const isLoading = isLoadingProducts;
 
 
     if (isLoading) {

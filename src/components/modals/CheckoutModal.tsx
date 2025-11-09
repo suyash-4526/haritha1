@@ -1,14 +1,14 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useUser, useFirestore, useDoc, useMemoFirebase, addDocumentNonBlocking } from '@/firebase';
+import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { useCart } from '@/context/CartContext';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { doc, collection, serverTimestamp } from 'firebase/firestore';
+import { doc } from 'firebase/firestore';
 import type { UserProfile, OrderDetails, Order } from '@/lib/types';
 import { addDays } from 'date-fns';
 import { Skeleton } from '../ui/skeleton';
@@ -22,7 +22,7 @@ interface CheckoutModalProps {
 }
 
 export function CheckoutModal({ isOpen, onOpenChange, onConfirmCheckout }: CheckoutModalProps) {
-    const { checkout, cart, totalPrice, clearCart } = useCart();
+    const { checkout, cart, totalPrice, clearCart, addOrder } = useCart();
     const { user } = useUser();
     const firestore = useFirestore();
     const { toast } = useToast();
@@ -50,7 +50,7 @@ export function CheckoutModal({ isOpen, onOpenChange, onConfirmCheckout }: Check
     }, [isOpen]);
 
     const handleConfirm = async () => {
-        if (!userProfile || !user || !firestore) return;
+        if (!userProfile || !user) return;
         setIsPlacingOrder(true);
 
         const finalAddress = addressOption === 'default'
@@ -67,42 +67,47 @@ export function CheckoutModal({ isOpen, onOpenChange, onConfirmCheckout }: Check
             return;
         }
         
-        // This handles Firestore product quantity updates via a transaction
-        const checkoutSuccess = await checkout(); 
+        try {
+            const checkoutSuccess = await checkout(); 
 
-        if (checkoutSuccess) {
-            const randomDays = Math.floor(Math.random() * 5) + 1;
-            const deliveryDate = addDays(new Date(), randomDays);
-            const orderId = Math.random().toString(36).substr(2, 8).toUpperCase();
+            if (checkoutSuccess) {
+                const randomDays = Math.floor(Math.random() * 5) + 1;
+                const deliveryDate = addDays(new Date(), randomDays);
+                const orderId = Math.random().toString(36).substr(2, 8).toUpperCase();
 
-            const order: Omit<Order, 'id'> = {
-                orderId,
-                buyerId: user.uid,
-                buyerName: userProfile.name,
-                buyerContact: userProfile.contact,
-                deliveryAddress: finalAddress + (deliveryInstructions ? `\nInstructions: ${deliveryInstructions}`: ''),
-                paymentMethod: 'Cash on Delivery',
-                items: cart,
-                totalPrice,
-                orderDate: serverTimestamp(),
-                expectedDelivery: deliveryDate,
+                const order: Omit<Order, 'id'> = {
+                    orderId,
+                    buyerId: user.uid,
+                    buyerName: userProfile.name,
+                    buyerContact: userProfile.contact,
+                    deliveryAddress: finalAddress + (deliveryInstructions ? `\nInstructions: ${deliveryInstructions}`: ''),
+                    paymentMethod: 'Cash on Delivery',
+                    items: cart,
+                    totalPrice,
+                    orderDate: new Date().toISOString(),
+                    expectedDelivery: deliveryDate.toISOString(),
+                }
+                
+                // Save order to localStorage via context
+                addOrder(order);
+                
+                const clientOrderDetails: OrderDetails = {
+                    ...order,
+                    userName: userProfile.name,
+                    userContact: userProfile.contact,
+                    expectedDelivery: deliveryDate,
+                    orderDate: new Date(),
+                };
+
+                clearCart(); 
+                onConfirmCheckout(clientOrderDetails);
             }
-            
-            // Save order to Firestore
-            const ordersCollection = collection(firestore, 'orders');
-            addDocumentNonBlocking(ordersCollection, order);
-            
-            const clientOrderDetails = {
-                ...order,
-                userName: userProfile.name,
-                userContact: userProfile.contact,
-            } as OrderDetails;
-
-            clearCart(); 
-            onConfirmCheckout(clientOrderDetails);
+        } catch (e) {
+            // Checkout function will show a toast on failure
+            console.error(e);
+        } finally {
+            setIsPlacingOrder(false);
         }
-        // If checkout fails, the checkout function already shows a toast.
-        setIsPlacingOrder(false);
     };
 
     const isConfirmDisabled = (addressOption === 'custom' && !customAddress) || isProfileLoading || isPlacingOrder;

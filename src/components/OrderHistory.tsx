@@ -1,34 +1,24 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useCart } from '@/context/CartContext';
 import type { Order } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Skeleton } from './ui/skeleton';
 import { format } from 'date-fns';
 import Image from 'next/image';
-import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
-import { collection, query, where, orderBy } from 'firebase/firestore';
 
 interface OrderHistoryProps {
     userId: string;
 }
 
 export function OrderHistory({ userId }: OrderHistoryProps) {
-    const firestore = useFirestore();
-
-    const ordersQuery = useMemoFirebase(() => {
-        if (!firestore || !userId) return null;
-        return query(
-            collection(firestore, 'orders'),
-            where('buyerId', '==', userId),
-            orderBy('orderDate', 'desc')
-        );
-    }, [firestore, userId]);
+    const { orders, isClient } = useCart();
     
-    const { data: orders, isLoading } = useCollection<Order>(ordersQuery);
+    // Sort orders by date descending
+    const sortedOrders = [...orders].sort((a, b) => new Date(b.orderDate).getTime() - new Date(a.orderDate).getTime());
 
-    if (isLoading) {
+    if (!isClient) {
         return (
             <Card>
                 <CardHeader>
@@ -44,7 +34,7 @@ export function OrderHistory({ userId }: OrderHistoryProps) {
         );
     }
     
-    if (!orders || orders.length === 0) {
+    if (orders.length === 0) {
         return (
             <Card>
                 <CardHeader>
@@ -66,14 +56,14 @@ export function OrderHistory({ userId }: OrderHistoryProps) {
             </CardHeader>
             <CardContent>
                 <Accordion type="single" collapsible className="w-full">
-                    {orders.map(order => (
+                    {sortedOrders.map(order => (
                         <AccordionItem value={order.id} key={order.id}>
                             <AccordionTrigger>
                                 <div className="flex justify-between w-full pr-4">
                                     <div>
                                         <p className="font-semibold">Order ID: {order.orderId}</p>
                                         <p className="text-sm text-muted-foreground">
-                                            {order.orderDate?.seconds ? format(new Date(order.orderDate.seconds * 1000), 'PPP') : 'Date not available'}
+                                            {format(new Date(order.orderDate), 'PPP')}
                                         </p>
                                     </div>
                                     <div className="text-right">
