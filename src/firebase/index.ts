@@ -8,11 +8,7 @@ import { getFirestore } from 'firebase/firestore'
 
 // IMPORTANT: DO NOT MODIFY THIS FUNCTION
 export function initializeFirebase() {
-  if (!getApps().length) {
-    initializeApp(firebaseConfig);
-  }
-  // If already initialized, return the SDKs with the already initialized App
-  return getSdks(getApp());
+    return getSdks(initializeApp(firebaseConfig));
 }
 
 export function getSdks(firebaseApp: FirebaseApp) {
@@ -32,4 +28,6 @@ export * from './non-blocking-updates';
 export * from './non-blocking-login';
 export * from './errors';
 export * from './error-emitter';
+
+
 

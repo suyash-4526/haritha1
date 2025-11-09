@@ -32,6 +32,7 @@ export function initiateEmailSignIn(authInstance: Auth, email: string, password:
   // Errors should be caught by the caller using .catch()
 }
 
+/** Initiate sign-out (non-blocking). */
 export function initiateSignOut(authInstance: Auth) {
     signOut(authInstance).catch(error => {
         console.error("Sign out error:", error);
