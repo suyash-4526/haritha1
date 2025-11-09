@@ -37,10 +37,11 @@ service cloud.firestore {
     // Orders collection
     // Allow users to create orders for themselves.
     // Allow users to read their own orders.
+    // Allow users to list their own orders.
     match /orders/{orderId} {
       allow create: if isSignedIn() && request.resource.data.buyerId == request.auth.uid;
       allow read: if isSignedIn() && resource.data.buyerId == request.auth.uid;
-      allow list: if isSignedIn(); // Allow users to list their own orders
+      allow list: if isSignedIn() && request.query.where.buyerId == request.auth.uid;
     }
   }
 }
