@@ -36,12 +36,15 @@ service cloud.firestore {
 
     // Orders collection
     // Allow users to create orders for themselves.
-    // Allow users to read their own orders via queries on the collection.
+    // Allow users to read their own individual orders.
     match /orders/{orderId} {
       allow create: if isSignedIn() && request.resource.data.buyerId == request.auth.uid;
       allow read, write, delete: if isSignedIn() && resource.data.buyerId == request.auth.uid;
     }
 
+    // Allow users to list their own orders via a query on the collection.
+    // This rule ensures that a query on the 'orders' collection is only allowed
+    // if it includes a 'where' clause filtering by the current user's ID.
     match /orders/{orderId} {
         allow list: if isSignedIn() && request.query.where.buyerId == request.auth.uid;
     }
